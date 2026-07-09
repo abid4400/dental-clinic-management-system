@@ -1,0 +1,90 @@
+<header class="sticky top-0 z-20 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+  <div class="flex items-center gap-3 h-full px-4 sm:px-6">
+
+    <!-- Mobile menu button -->
+    <button type="button" id="sidebar-toggle" aria-label="Open navigation menu"
+      class="lg:hidden p-2 -ml-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+      <%- include('icon', { name: 'menu', cls: 'w-6 h-6' }) %>
+    </button>
+
+    <!-- Global search -->
+    <div class="relative flex-1 max-w-lg" id="global-search-wrap">
+      <label for="global-search" class="sr-only">Search patients, tasks, appointments</label>
+      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+        <%- include('icon', { name: 'search', cls: 'w-5 h-5' }) %>
+      </span>
+      <input type="search" id="global-search" placeholder="Search patients, tasks, appointments…" autocomplete="off"
+        class="w-full h-10 pl-10 pr-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent
+               focus:bg-white dark:focus:bg-slate-900 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 focus:outline-none
+               text-sm text-slate-700 dark:text-slate-200 placeholder:text-slate-400 transition"
+        role="combobox" aria-expanded="false" aria-controls="global-search-results" aria-autocomplete="list">
+      <div id="global-search-results" role="listbox"
+        class="hidden absolute left-0 right-0 top-12 max-h-96 overflow-y-auto card p-2 shadow-xl z-30"></div>
+    </div>
+
+    <div class="flex-1"></div>
+
+    <!-- Dark mode toggle -->
+    <button type="button" id="theme-toggle" aria-label="Toggle dark mode"
+      class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors">
+      <span class="dark:hidden"><%- include('icon', { name: 'moon', cls: 'w-5 h-5' }) %></span>
+      <span class="hidden dark:inline"><%- include('icon', { name: 'sun', cls: 'w-5 h-5' }) %></span>
+    </button>
+
+    <!-- Notifications -->
+    <div class="relative" data-dropdown>
+      <button type="button" data-dropdown-toggle aria-label="Notifications" aria-haspopup="true"
+        class="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors">
+        <%- include('icon', { name: 'bell', cls: 'w-5 h-5' }) %>
+        <% if (typeof unreadNotifications !== 'undefined' && unreadNotifications > 0) { %>
+          <span id="notif-badge"
+            class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+            <%= unreadNotifications > 99 ? '99+' : unreadNotifications %>
+          </span>
+        <% } %>
+      </button>
+      <div data-dropdown-menu
+        class="hidden absolute right-0 top-12 w-80 card shadow-xl overflow-hidden z-30">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+          <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Notifications</p>
+          <a href="/notifications" class="text-xs text-teal-600 dark:text-teal-400 hover:underline">View all</a>
+        </div>
+        <div id="notif-dropdown-list" class="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+          <p class="px-4 py-6 text-center text-sm text-slate-400">Loading…</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- User menu -->
+    <div class="relative" data-dropdown>
+      <button type="button" data-dropdown-toggle aria-label="Open user menu" aria-haspopup="true"
+        class="flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+        <% if (currentUser && currentUser.avatar) { %>
+          <img src="<%= currentUser.avatar %>" alt="" class="w-8 h-8 rounded-full object-cover">
+        <% } else { %>
+          <span class="w-8 h-8 rounded-full bg-teal-600 text-white flex items-center justify-center text-sm font-semibold">
+            <%= currentUser ? (currentUser.name || currentUser.username).charAt(0).toUpperCase() : '?' %>
+          </span>
+        <% } %>
+        <span class="hidden sm:block text-slate-400"><%- include('icon', { name: 'chevron-down', cls: 'w-4 h-4' }) %></span>
+      </button>
+      <div data-dropdown-menu class="hidden absolute right-0 top-12 w-56 card shadow-xl overflow-hidden z-30 py-1.5">
+        <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
+          <p class="text-sm font-medium text-slate-700 dark:text-slate-200 truncate"><%= currentUser ? (currentUser.name || currentUser.username) : '' %></p>
+          <p class="text-xs text-slate-400 capitalize"><%= currentUser ? (roleLabels[currentUser.role] || currentUser.role || 'Admin') : '' %></p>
+        </div>
+        <a href="/settings/profile" class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+          <%- include('icon', { name: 'user', cls: 'w-4 h-4' }) %> My Profile
+        </a>
+        <a href="/settings" class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+          <%- include('icon', { name: 'settings', cls: 'w-4 h-4' }) %> Settings
+        </a>
+        <div class="border-t border-slate-100 dark:border-slate-800 mt-1 pt-1">
+          <a href="/auth/logout" class="flex items-center gap-2.5 px-4 py-2 text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10">
+            <%- include('icon', { name: 'logout', cls: 'w-4 h-4' }) %> Log out
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

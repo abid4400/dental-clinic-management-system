@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | <%= clinic ? clinic.clinicName : 'Dental Clinic' %></title>
+  <meta name="csrf-token" content="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash of the wrong mode.
+    (function () {
+      var pref = localStorage.getItem('theme') || 'system';
+      var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (dark) document.documentElement.classList.add('dark');
+    })();
+  </script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-200 antialiased">
+
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-2 focus:left-2 btn-primary btn-sm">
+    Skip to main content
+  </a>
+
+  <%- include('../partials/sidebar') %>
+
+  <div class="lg:pl-64 flex flex-col min-h-screen">
+    <%- include('../partials/topbar') %>
+
+    <main id="main-content" class="flex-1 px-4 sm:px-6 py-6 page-enter">
+      <%- body %>
+    </main>
+
+    <footer class="px-6 py-4 text-xs text-slate-400 dark:text-slate-600 border-t border-slate-200 dark:border-slate-800">
+      &copy; <%= new Date().getFullYear() %> <%= clinic ? clinic.clinicName : 'Dental Clinic' %> · Clinic Management System
+    </footer>
+  </div>
+
+  <%- include('../partials/flash') %>
+
+  <!-- Confirmation dialog (used by [data-confirm] forms) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="absolute inset-0 bg-slate-900/50" data-confirm-cancel></div>
+    <div class="relative card w-full max-w-sm p-6 modal-enter">
+      <div class="flex items-start gap-3">
+        <span class="shrink-0 w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+          <%- include('../partials/icon', { name: 'exclamation', cls: 'w-5 h-5' }) %>
+        </span>
+        <div>
+          <h2 id="confirm-title" class="font-semibold text-slate-800 dark:text-slate-100">Are you sure?</h2>
+          <p id="confirm-message" class="mt-1 text-sm text-slate-500 dark:text-slate-400">This action cannot be undone.</p>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" class="btn-secondary" data-confirm-cancel>Cancel</button>
+        <button type="button" class="btn-danger" data-confirm-accept>Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global loading overlay (shown during full-page form submissions) -->
+  <div id="loading-overlay" class="hidden fixed inset-0 z-50 bg-white/60 dark:bg-slate-950/60 backdrop-blur-sm flex items-center justify-center" aria-hidden="true">
+    <span class="spinner w-10 h-10"></span>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

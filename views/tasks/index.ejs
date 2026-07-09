@@ -1,0 +1,161 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Tasks</h1>
+    <p class="page-subtitle"><%= pagination.total %> task<%= pagination.total === 1 ? '' : 's' %></p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="/tasks/kanban" class="btn-secondary">
+      <%- include('../partials/icon', { name: 'kanban', cls: 'w-4 h-4' }) %> Kanban
+    </a>
+    <a href="/tasks/report/print" target="_blank" rel="noopener" class="btn-secondary">
+      <%- include('../partials/icon', { name: 'print', cls: 'w-4 h-4' }) %> Print Report
+    </a>
+    <% if (can('manageTasks')) { %>
+      <a href="/tasks/new" class="btn-primary">
+        <%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> New Task
+      </a>
+    <% } %>
+  </div>
+</div>
+
+<form method="GET" action="/tasks" class="card p-4 mb-5 grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] gap-3 items-end no-print">
+  <div>
+    <label class="form-label" for="q">Search</label>
+    <input type="search" id="q" name="q" class="form-input !py-2" placeholder="Title, patient, doctor…" value="<%= filters.q %>">
+  </div>
+  <div>
+    <label class="form-label" for="status">Status</label>
+    <select id="status" name="status" class="form-select !py-2">
+      <option value="">Any</option>
+      <% statuses.forEach(function (s) { %>
+        <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="priority">Priority</label>
+    <select id="priority" name="priority" class="form-select !py-2">
+      <option value="">Any</option>
+      <% priorities.forEach(function (p) { %>
+        <option value="<%= p %>" <%= filters.priority === p ? 'selected' : '' %>><%= p %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="category">Category</label>
+    <select id="category" name="category" class="form-select !py-2">
+      <option value="">Any</option>
+      <% categories.forEach(function (c) { %>
+        <option value="<%= c %>" <%= filters.category === c ? 'selected' : '' %>><%= c.replace('-', ' ') %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="dentist">Dentist</label>
+    <select id="dentist" name="dentist" class="form-select !py-2">
+      <option value="">Any</option>
+      <% dentists.forEach(function (d) { %>
+        <option value="<%= d._id %>" <%= filters.dentist === String(d._id) ? 'selected' : '' %>><%= d.name || d.username %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div class="flex gap-2">
+    <button type="submit" class="btn-primary">Filter</button>
+    <a href="/tasks" class="btn-secondary">Reset</a>
+  </div>
+  <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 sm:col-span-2 lg:col-span-6">
+    <input type="checkbox" name="overdue" value="1" <%= filters.overdue === '1' ? 'checked' : '' %>
+      class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500" onchange="this.form.submit()">
+    Show only overdue tasks
+  </label>
+</form>
+
+<% if (!tasks.length) { %>
+  <div class="empty-state">
+    <%- include('../partials/icon', { name: 'tasks', cls: 'w-10 h-10' }) %>
+    <p class="font-medium text-slate-500 dark:text-slate-400">No tasks found</p>
+    <% if (can('manageTasks')) { %><a href="/tasks/new" class="btn-primary btn-sm mt-2">Create the first one</a><% } %>
+  </div>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Task</th><th>Patient</th><th>Assigned</th><th>Category</th>
+          <th>Due</th><th>Priority</th><th>Status</th><th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% tasks.forEach(function (task) { %>
+          <% const overdue = task.isOverdue; %>
+          <tr>
+            <td>
+              <div class="flex items-center gap-3">
+                <% if (task.photo) { %>
+                  <img src="<%= task.photo %>" alt="" class="w-9 h-9 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0">
+                <% } %>
+                <div class="min-w-0">
+                  <p class="font-medium text-slate-800 dark:text-slate-100 truncate max-w-[16rem]"><%= task.title %></p>
+                  <% if (task.description) { %><p class="text-xs text-slate-400 truncate max-w-[16rem]"><%= task.description %></p><% } %>
+                </div>
+              </div>
+            </td>
+            <td>
+              <% if (task.patient) { %>
+                <a href="/patients/<%= task.patient._id %>" class="text-teal-700 dark:text-teal-300 hover:underline"><%= task.patient.fullName %></a>
+              <% } else { %><%= task.patientName || '—' %><% } %>
+            </td>
+            <td class="whitespace-nowrap text-slate-500 dark:text-slate-400">
+              <%= task.assignedDentist ? 'Dr. ' + (task.assignedDentist.name || task.assignedDentist.username)
+                  : (task.doctorName ? 'Dr. ' + task.doctorName : '') %>
+              <% if (task.assignedAssistant) { %>
+                <span class="block text-xs"><%= task.assignedAssistant.name || task.assignedAssistant.username %> (asst.)</span>
+              <% } %>
+              <% if (!task.assignedDentist && !task.doctorName && !task.assignedAssistant) { %>—<% } %>
+            </td>
+            <td><span class="badge-violet"><%= task.category.replace('-', ' ') %></span></td>
+            <td class="whitespace-nowrap <%= overdue ? 'text-rose-600 dark:text-rose-400 font-medium' : '' %>">
+              <%= task.effectiveDueDate ? fmt.fmtDateTime(task.effectiveDueDate) : '—' %>
+            </td>
+            <td><span class="badge-<%= task.priority === 'emergency' ? 'rose' : task.priority === 'high' ? 'amber' : task.priority === 'low' ? 'slate' : 'sky' %>"><%= task.priority %></span></td>
+            <td>
+              <span class="badge-<%= task.status === 'completed' ? 'emerald' : task.status === 'in-progress' ? 'sky' : task.status === 'cancelled' ? 'slate' : overdue ? 'rose' : 'amber' %>">
+                <%= overdue && ['pending','in-progress'].includes(task.status) ? 'overdue' : task.status %>
+              </span>
+            </td>
+            <td>
+              <div class="flex items-center justify-end gap-1">
+                <% if (task.status === 'pending') { %>
+                  <form action="/tasks/<%= task._id %>/status" method="POST" data-no-loading>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="status" value="in-progress">
+                    <button type="submit" class="btn-secondary btn-sm" title="Start task">Start</button>
+                  </form>
+                <% } %>
+                <% if (['pending','in-progress'].includes(task.status)) { %>
+                  <form action="/tasks/<%= task._id %>/status" method="POST" data-no-loading>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="status" value="completed">
+                    <button type="submit" class="btn-secondary btn-sm" title="Mark completed">Done</button>
+                  </form>
+                <% } %>
+                <a href="/tasks/<%= task._id %>/edit" class="btn-ghost btn-sm" aria-label="Edit task">
+                  <%- include('../partials/icon', { name: 'edit', cls: 'w-4 h-4' }) %>
+                </a>
+                <% if (can('manageTasks')) { %>
+                  <form action="/tasks/<%= task._id %>?_method=DELETE" method="POST" data-confirm="Delete this task?" data-no-loading>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn-ghost btn-sm text-slate-400 hover:text-rose-500" aria-label="Delete task">
+                      <%- include('../partials/icon', { name: 'trash', cls: 'w-4 h-4' }) %>
+                    </button>
+                  </form>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../partials/pagination') %>
+<% } %>

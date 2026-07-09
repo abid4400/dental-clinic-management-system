@@ -1,0 +1,75 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Reports</h1>
+    <p class="page-subtitle">Generate and export operational reports</p>
+  </div>
+</div>
+
+<%
+const typeMeta = {
+  tasks:        { label: 'Task Report',               icon: 'tasks',        desc: 'All tasks with status, priority and completion rate' },
+  appointments: { label: 'Appointment Report',        icon: 'calendar',     desc: 'Scheduled, completed, cancelled and missed appointments' },
+  patients:     { label: 'Patient Report',            icon: 'patients',     desc: 'New patient registrations and demographics' },
+  inventory:    { label: 'Inventory Report',          icon: 'inventory',    desc: 'Stock levels, low-stock items and total value' },
+  revenue:      { label: 'Revenue Report',            icon: 'analytics',    desc: 'Billed visits and revenue for the period' },
+  dentists:     { label: 'Dentist Performance',       icon: 'users',        desc: 'Appointments, visits, treatment time and revenue per dentist' },
+};
+%>
+
+<form method="GET" action="/reports/generate" id="report-form" class="space-y-5">
+  <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+    <% types.forEach(function (t, i) { const m = typeMeta[t]; %>
+      <label class="card card-hover p-5 flex gap-4 cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-teal-500">
+        <input type="radio" name="type" value="<%= t %>" <%= i === 0 ? 'checked' : '' %> class="sr-only">
+        <span class="stat-icon bg-teal-100 text-teal-600 dark:bg-teal-500/10 dark:text-teal-300 shrink-0">
+          <%- include('../partials/icon', { name: m.icon, cls: 'w-6 h-6' }) %>
+        </span>
+        <span>
+          <span class="block font-semibold text-slate-800 dark:text-slate-100"><%= m.label %></span>
+          <span class="block text-xs text-slate-400 mt-1 leading-relaxed"><%= m.desc %></span>
+        </span>
+      </label>
+    <% }); %>
+  </div>
+
+  <div class="card p-5 grid sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] gap-4 items-end">
+    <div>
+      <label class="form-label" for="period">Period</label>
+      <select id="period" name="period" class="form-select">
+        <option value="daily">Today</option>
+        <option value="weekly">Last 7 days</option>
+        <option value="monthly" selected>This month</option>
+        <option value="yearly">This year</option>
+        <option value="custom">Custom range…</option>
+      </select>
+    </div>
+    <div id="custom-range" class="hidden sm:col-span-2 lg:col-span-1 grid grid-cols-2 gap-3">
+      <div>
+        <label class="form-label" for="from">From</label>
+        <input type="date" id="from" name="from" class="form-input">
+      </div>
+      <div>
+        <label class="form-label" for="to">To</label>
+        <input type="date" id="to" name="to" class="form-input">
+      </div>
+    </div>
+    <div>
+      <label class="form-label" for="format">Format</label>
+      <select id="format" name="format" class="form-select">
+        <option value="html">View in browser (print-friendly)</option>
+        <option value="pdf">PDF</option>
+        <option value="xlsx">Excel (.xlsx)</option>
+        <option value="csv">CSV</option>
+      </select>
+    </div>
+    <button type="submit" class="btn-primary h-fit">
+      <%- include('../partials/icon', { name: 'reports', cls: 'w-4 h-4' }) %> Generate Report
+    </button>
+  </div>
+</form>
+
+<script>
+  document.getElementById('period').addEventListener('change', function () {
+    document.getElementById('custom-range').classList.toggle('hidden', this.value !== 'custom');
+  });
+</script>

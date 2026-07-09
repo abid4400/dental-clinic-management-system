@@ -1,0 +1,297 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Good <%= new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening' %>, <%= (currentUser.name || currentUser.username).split(' ')[0] %> 👋</h1>
+    <p class="page-subtitle">Here's what's happening at the clinic today</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <% if (can('registerPatients')) { %>
+      <a href="/patients/new" class="btn-secondary btn-sm"><%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> Patient</a>
+    <% } %>
+    <% if (can('scheduleAppointments')) { %>
+      <a href="/appointments/new" class="btn-secondary btn-sm"><%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> Appointment</a>
+    <% } %>
+    <% if (can('manageTasks')) { %>
+      <a href="/tasks/new" class="btn-primary btn-sm"><%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> New Task</a>
+    <% } %>
+  </div>
+</div>
+
+<% if (currentUser.email && !currentUser.isVerified) { %>
+  <div class="card p-4 mb-6 flex flex-wrap items-center gap-3 border-l-4 border-l-amber-500">
+    <span class="text-amber-500"><%- include('../partials/icon', { name: 'mail', cls: 'w-5 h-5' }) %></span>
+    <p class="text-sm text-slate-600 dark:text-slate-300 flex-1 min-w-[220px]">Please verify your email address to enable password recovery and email reminders.</p>
+    <form action="/auth/resend-verification" method="POST" data-no-loading>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn-secondary btn-sm">Resend email</button>
+    </form>
+  </div>
+<% } %>
+
+<!-- Stat cards -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <a href="/appointments" class="stat-card">
+    <span class="stat-icon bg-sky-100 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300"><%- include('../partials/icon', { name: 'calendar', cls: 'w-6 h-6' }) %></span>
+    <span>
+      <span class="stat-value"><%= stats.todaysAppointments %></span>
+      <span class="stat-label block">Today's Appointments</span>
+    </span>
+  </a>
+  <a href="/tasks?status=pending" class="stat-card">
+    <span class="stat-icon bg-amber-100 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300"><%- include('../partials/icon', { name: 'clock', cls: 'w-6 h-6' }) %></span>
+    <span>
+      <span class="stat-value"><%= stats.pendingTasks + stats.inProgressTasks %></span>
+      <span class="stat-label block">Open Tasks</span>
+    </span>
+  </a>
+  <a href="/tasks?overdue=1" class="stat-card">
+    <span class="stat-icon bg-rose-100 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"><%- include('../partials/icon', { name: 'exclamation', cls: 'w-6 h-6' }) %></span>
+    <span>
+      <span class="stat-value"><%= stats.overdueTasks %></span>
+      <span class="stat-label block">Overdue Tasks</span>
+    </span>
+  </a>
+  <a href="/tasks?status=completed" class="stat-card">
+    <span class="stat-icon bg-emerald-100 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300"><%- include('../partials/icon', { name: 'check', cls: 'w-6 h-6' }) %></span>
+    <span>
+      <span class="stat-value"><%= stats.completedTasksMonth %></span>
+      <span class="stat-label block">Completed This Month</span>
+    </span>
+  </a>
+  <a href="/patients" class="stat-card">
+    <span class="stat-icon bg-teal-100 text-teal-600 dark:bg-teal-500/10 dark:text-teal-300"><%- include('../partials/icon', { name: 'patients', cls: 'w-6 h-6' }) %></span>
+    <span>
+      <span class="stat-value"><%= stats.totalPatients %></span>
+      <span class="stat-label block">Total Patients</span>
+    </span>
+  </a>
+  <div class="stat-card">
+    <span class="stat-icon bg-violet-100 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300"><%- include('../partials/icon', { name: 'users', cls: 'w-6 h-6' }) %></span>
+    <span>
+      <span class="stat-value"><%= stats.totalDentists %></span>
+      <span class="stat-label block">Dentists</span>
+    </span>
+  </div>
+  <% if (can('viewAnalytics')) { %>
+    <a href="/analytics" class="stat-card">
+      <span class="stat-icon bg-emerald-100 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300"><%- include('../partials/icon', { name: 'analytics', cls: 'w-6 h-6' }) %></span>
+      <span>
+        <span class="stat-value"><%= (clinic && clinic.currency) || 'USD' %> <%= Number(stats.revenueMonth || 0).toFixed(0) %></span>
+        <span class="stat-label block">Revenue This Month</span>
+      </span>
+    </a>
+  <% } %>
+  <a href="/inventory?stock=low" class="stat-card">
+    <span class="stat-icon bg-orange-100 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300"><%- include('../partials/icon', { name: 'inventory', cls: 'w-6 h-6' }) %></span>
+    <span>
+      <span class="stat-value"><%= stats.lowStockCount %></span>
+      <span class="stat-label block">Low Stock Items</span>
+    </span>
+  </a>
+</div>
+
+<!-- Charts row -->
+<div class="grid lg:grid-cols-3 gap-4 mb-6">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Task Status</h2></div>
+    <div class="card-body"><div class="relative h-56"><canvas id="chart-status" role="img" aria-label="Task status distribution pie chart"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Tasks Completed by Month</h2></div>
+    <div class="card-body"><div class="relative h-56"><canvas id="chart-months" role="img" aria-label="Tasks completed per month bar chart"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Appointments This Week</h2></div>
+    <div class="card-body"><div class="relative h-56"><canvas id="chart-week" role="img" aria-label="Appointments per day line chart"></canvas></div></div>
+  </div>
+</div>
+
+<!-- Lists row -->
+<div class="grid lg:grid-cols-2 xl:grid-cols-3 gap-4">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Upcoming Appointments</h2>
+      <a href="/appointments" class="text-xs text-teal-600 dark:text-teal-400 hover:underline">View all</a>
+    </div>
+    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+      <% if (!upcomingAppointments.length) { %>
+        <p class="px-5 py-8 text-center text-sm text-slate-400">No upcoming appointments</p>
+      <% } %>
+      <% upcomingAppointments.forEach(function (a) { %>
+        <div class="px-5 py-3 flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300 flex items-center justify-center shrink-0">
+            <%- include('../partials/icon', { name: 'calendar', cls: 'w-4 h-4' }) %>
+          </span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
+              <%= a.patient ? a.patient.fullName : 'Unknown patient' %> · <%= a.treatment %>
+            </p>
+            <p class="text-xs text-slate-400"><%= fmt.fmtDateTime(a.start) %> · Dr. <%= a.dentist ? (a.dentist.name || a.dentist.username) : '—' %></p>
+          </div>
+          <span class="badge-<%= a.priority === 'emergency' ? 'rose' : a.priority === 'high' ? 'amber' : 'teal' %>"><%= a.priority %></span>
+        </div>
+      <% }); %>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Tasks</h2>
+      <a href="/tasks" class="text-xs text-teal-600 dark:text-teal-400 hover:underline">View all</a>
+    </div>
+    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+      <% if (!recentTasks.length) { %>
+        <p class="px-5 py-8 text-center text-sm text-slate-400">No tasks yet</p>
+      <% } %>
+      <% recentTasks.forEach(function (t) { %>
+        <a href="/tasks/<%= t._id %>/edit" class="px-5 py-3 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate"><%= t.title %></p>
+            <p class="text-xs text-slate-400">
+              <%= t.patient ? t.patient.fullName : (t.patientName || 'No patient') %>
+              <% if (t.effectiveDueDate) { %> · due <%= fmt.fmtDate(t.effectiveDueDate) %><% } %>
+            </p>
+          </div>
+          <span class="badge-<%= t.status === 'completed' ? 'emerald' : t.status === 'in-progress' ? 'sky' : t.status === 'cancelled' ? 'slate' : t.isOverdue ? 'rose' : 'amber' %>">
+            <%= t.isOverdue && !['completed','cancelled'].includes(t.status) ? 'overdue' : t.status %>
+          </span>
+        </a>
+      <% }); %>
+    </div>
+  </div>
+
+  <div class="card xl:col-span-1 lg:col-span-2">
+    <div class="card-header">
+      <h2 class="card-title">Recent Patients</h2>
+      <a href="/patients" class="text-xs text-teal-600 dark:text-teal-400 hover:underline">View all</a>
+    </div>
+    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+      <% if (!recentPatients.length) { %>
+        <p class="px-5 py-8 text-center text-sm text-slate-400">No patients registered yet</p>
+      <% } %>
+      <% recentPatients.forEach(function (p) { %>
+        <a href="/patients/<%= p._id %>" class="px-5 py-3 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+          <% if (p.photo) { %>
+            <img src="<%= p.photo %>" alt="" class="w-9 h-9 rounded-full object-cover shrink-0">
+          <% } else { %>
+            <span class="w-9 h-9 rounded-full bg-teal-100 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300 flex items-center justify-center text-sm font-semibold shrink-0">
+              <%= p.fullName.charAt(0).toUpperCase() %>
+            </span>
+          <% } %>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate"><%= p.fullName %></p>
+            <p class="text-xs text-slate-400"><%= p.patientId %> · registered <%= fmt.timeAgo(p.createdAt) %></p>
+          </div>
+          <%- include('../partials/icon', { name: 'chevron-right', cls: 'w-4 h-4 text-slate-300' }) %>
+        </a>
+      <% }); %>
+    </div>
+  </div>
+
+  <% if (can('viewActivityLogs')) { %>
+    <div class="card lg:col-span-2 xl:col-span-3">
+      <div class="card-header">
+        <h2 class="card-title">Recent Activity</h2>
+        <a href="/activity" class="text-xs text-teal-600 dark:text-teal-400 hover:underline">Full log</a>
+      </div>
+      <div class="card-body">
+        <div class="grid sm:grid-cols-2 gap-x-8 gap-y-3">
+          <% recentActivity.forEach(function (log) { %>
+            <div class="flex items-baseline gap-2 text-sm min-w-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0 translate-y-[-2px]"></span>
+              <p class="truncate text-slate-600 dark:text-slate-300">
+                <strong class="font-medium text-slate-800 dark:text-slate-100"><%= log.user ? (log.user.name || log.user.username) : 'System' %></strong>
+                <%= log.description || log.action %>
+              </p>
+              <span class="text-xs text-slate-400 shrink-0 ml-auto"><%= fmt.timeAgo(log.createdAt) %></span>
+            </div>
+          <% }); %>
+          <% if (!recentActivity.length) { %><p class="text-sm text-slate-400">No activity yet.</p><% } %>
+        </div>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<script src="/vendor/chartjs/chart.umd.js"></script>
+<script>
+  (function () {
+    const chartData = <%- JSON.stringify(charts).replace(/</g, '\\u003c') %>;
+    const charts = [];
+
+    function palette() {
+      const dark = document.documentElement.classList.contains('dark');
+      return {
+        grid: dark ? 'rgba(148,163,184,.15)' : 'rgba(100,116,139,.12)',
+        text: dark ? '#94a3b8' : '#64748b',
+      };
+    }
+
+    function build() {
+      charts.forEach((c) => c.destroy());
+      charts.length = 0;
+      const p = palette();
+      Chart.defaults.color = p.text;
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+
+      charts.push(new Chart(document.getElementById('chart-status'), {
+        type: 'doughnut',
+        data: {
+          labels: chartData.taskStatus.labels,
+          datasets: [{
+            data: chartData.taskStatus.data,
+            backgroundColor: ['#d97706', '#0284c7', '#059669', '#94a3b8', '#e11d48'],
+            borderWidth: 0,
+          }],
+        },
+        options: {
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } } },
+        },
+      }));
+
+      charts.push(new Chart(document.getElementById('chart-months'), {
+        type: 'bar',
+        data: {
+          labels: chartData.tasksByMonth.labels,
+          datasets: [{ label: 'Completed', data: chartData.tasksByMonth.data, backgroundColor: '#0d9488', borderRadius: 6, maxBarThickness: 28 }],
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: p.grid } },
+          },
+        },
+      }));
+
+      charts.push(new Chart(document.getElementById('chart-week'), {
+        type: 'line',
+        data: {
+          labels: chartData.apptsByWeek.labels,
+          datasets: [{
+            label: 'Appointments',
+            data: chartData.apptsByWeek.data,
+            borderColor: '#0284c7',
+            backgroundColor: 'rgba(2,132,199,.12)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3,
+          }],
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: p.grid } },
+          },
+        },
+      }));
+    }
+
+    build();
+    document.addEventListener('themechange', build);
+  })();
+</script>

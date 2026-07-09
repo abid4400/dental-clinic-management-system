@@ -1,0 +1,64 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Prescriptions</h1>
+    <p class="page-subtitle"><%= pagination.total %> issued</p>
+  </div>
+  <% if (can('createPrescriptions')) { %>
+    <a href="/prescriptions/new" class="btn-primary">
+      <%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> New Prescription
+    </a>
+  <% } %>
+</div>
+
+<% if (!prescriptions.length) { %>
+  <div class="empty-state">
+    <%- include('../partials/icon', { name: 'prescription', cls: 'w-10 h-10' }) %>
+    <p class="font-medium text-slate-500 dark:text-slate-400">No prescriptions yet</p>
+    <% if (can('createPrescriptions')) { %>
+      <a href="/prescriptions/new" class="btn-primary btn-sm mt-2">Write the first one</a>
+    <% } %>
+  </div>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Number</th><th>Date</th><th>Patient</th><th>Dentist</th><th>Diagnosis</th><th>Medicines</th><th class="text-right">Actions</th></tr>
+      </thead>
+      <tbody>
+        <% prescriptions.forEach(function (rx) { %>
+          <tr>
+            <td><a href="/prescriptions/<%= rx._id %>" class="badge-teal hover:underline"><%= rx.prescriptionNumber %></a></td>
+            <td class="whitespace-nowrap"><%= fmt.fmtDate(rx.date) %></td>
+            <td>
+              <% if (rx.patient) { %>
+                <a href="/patients/<%= rx.patient._id %>" class="text-teal-700 dark:text-teal-300 hover:underline"><%= rx.patient.fullName %></a>
+              <% } else { %>—<% } %>
+            </td>
+            <td class="whitespace-nowrap">Dr. <%= rx.dentist ? (rx.dentist.name || rx.dentist.username) : '—' %></td>
+            <td class="max-w-[14rem] truncate"><%= rx.diagnosis || '—' %></td>
+            <td class="max-w-[16rem] truncate"><%= rx.medicines.map(m => m.name).join(', ') %></td>
+            <td>
+              <div class="flex items-center justify-end gap-1">
+                <a href="/prescriptions/<%= rx._id %>" class="btn-ghost btn-sm" aria-label="View prescription">
+                  <%- include('../partials/icon', { name: 'eye', cls: 'w-4 h-4' }) %>
+                </a>
+                <a href="/prescriptions/<%= rx._id %>/pdf" target="_blank" rel="noopener" class="btn-ghost btn-sm" aria-label="Download PDF">
+                  <%- include('../partials/icon', { name: 'download', cls: 'w-4 h-4' }) %>
+                </a>
+                <% if (can('createPrescriptions')) { %>
+                  <form action="/prescriptions/<%= rx._id %>?_method=DELETE" method="POST" data-confirm="Delete prescription <%= rx.prescriptionNumber %>?" data-no-loading>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn-ghost btn-sm text-slate-400 hover:text-rose-500" aria-label="Delete prescription">
+                      <%- include('../partials/icon', { name: 'trash', cls: 'w-4 h-4' }) %>
+                    </button>
+                  </form>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../partials/pagination') %>
+<% } %>

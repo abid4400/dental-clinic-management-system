@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | <%= clinic ? clinic.clinicName : 'Dental Clinic' %></title>
+  <meta name="csrf-token" content="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <script>
+    (function () {
+      var pref = localStorage.getItem('theme') || 'system';
+      var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (dark) document.documentElement.classList.add('dark');
+    })();
+  </script>
+</head>
+<body class="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 antialiased auth-bg">
+
+  <div class="min-h-screen flex flex-col items-center justify-center px-4 py-10">
+    <a href="/" class="flex items-center gap-3 mb-8 page-enter">
+      <% if (clinic && clinic.logo) { %>
+        <img src="<%= clinic.logo %>" alt="Clinic logo" class="w-12 h-12 rounded-2xl object-cover shadow-lg">
+      <% } else { %>
+        <span class="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-lg shadow-teal-600/30">
+          <%- include('../partials/icon', { name: 'tooth', cls: 'w-7 h-7' }) %>
+        </span>
+      <% } %>
+      <span>
+        <span class="block text-lg font-bold text-slate-800 dark:text-white leading-tight"><%= clinic ? clinic.clinicName : 'Dental Clinic' %></span>
+        <span class="block text-xs text-slate-400"><%= clinic && clinic.tagline ? clinic.tagline : 'Clinic Management System' %></span>
+      </span>
+    </a>
+
+    <div class="w-full max-w-md page-enter">
+      <%- body %>
+    </div>
+
+    <p class="mt-8 text-xs text-slate-400 dark:text-slate-600">
+      &copy; <%= new Date().getFullYear() %> <%= clinic ? clinic.clinicName : 'Dental Clinic' %>
+    </p>
+  </div>
+
+  <%- include('../partials/flash') %>
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<% const isEdit = !!item; %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><%= isEdit ? 'Edit Item' : 'Add Inventory Item' %></h1>
+    <p class="page-subtitle"><%= isEdit ? item.name : 'Track supplies, instruments and medicine' %></p>
+  </div>
+  <a href="/inventory" class="btn-secondary btn-sm">
+    <%- include('../partials/icon', { name: 'chevron-left', cls: 'w-4 h-4' }) %> Back
+  </a>
+</div>
+
+<form action="<%= isEdit ? '/inventory/' + item._id + '?_method=PUT' : '/inventory' %>" method="POST" class="max-w-2xl">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card">
+    <div class="card-body grid sm:grid-cols-2 gap-4">
+      <div>
+        <label class="form-label" for="name">Item name <span class="text-rose-500">*</span></label>
+        <input type="text" id="name" name="name" required class="form-input" placeholder="e.g. Nitrile gloves (M)"
+          value="<%= isEdit ? item.name : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="sku">SKU / code</label>
+        <input type="text" id="sku" name="sku" class="form-input" value="<%= isEdit ? item.sku : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="category">Category</label>
+        <select id="category" name="category" class="form-select">
+          <% categories.forEach(function (c) { %>
+            <option value="<%= c %>" <%= (isEdit ? item.category : 'consumables') === c ? 'selected' : '' %>><%= c %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="unit">Unit</label>
+        <input type="text" id="unit" name="unit" class="form-input" placeholder="pcs, boxes, ml…" value="<%= isEdit ? item.unit : 'pcs' %>">
+      </div>
+      <div>
+        <label class="form-label" for="quantity">Current stock</label>
+        <input type="number" id="quantity" name="quantity" min="0" class="form-input" value="<%= isEdit ? item.quantity : 0 %>">
+      </div>
+      <div>
+        <label class="form-label" for="minQuantity">Low-stock threshold</label>
+        <input type="number" id="minQuantity" name="minQuantity" min="0" class="form-input" value="<%= isEdit ? item.minQuantity : 5 %>">
+        <p class="form-hint">You'll be alerted when stock falls to this level.</p>
+      </div>
+      <div>
+        <label class="form-label" for="unitCost">Unit cost</label>
+        <input type="number" id="unitCost" name="unitCost" min="0" step="0.01" class="form-input"
+          value="<%= isEdit && item.unitCost ? item.unitCost : '' %>" placeholder="0.00">
+      </div>
+      <div>
+        <label class="form-label" for="expiryDate">Expiry date</label>
+        <input type="date" id="expiryDate" name="expiryDate" class="form-input" value="<%= isEdit ? fmt.toInputDate(item.expiryDate) : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="supplierName">Supplier name</label>
+        <input type="text" id="supplierName" name="supplierName" class="form-input"
+          value="<%= isEdit && item.supplier ? item.supplier.name : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="supplierPhone">Supplier phone</label>
+        <input type="tel" id="supplierPhone" name="supplierPhone" class="form-input"
+          value="<%= isEdit && item.supplier ? item.supplier.phone : '' %>">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="supplierEmail">Supplier email</label>
+        <input type="email" id="supplierEmail" name="supplierEmail" class="form-input"
+          value="<%= isEdit && item.supplier ? item.supplier.email : '' %>">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="notes">Notes</label>
+        <textarea id="notes" name="notes" rows="2" class="form-input"><%= isEdit ? item.notes : '' %></textarea>
+      </div>
+    </div>
+    <div class="px-5 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+      <a href="/inventory" class="btn-secondary">Cancel</a>
+      <button type="submit" class="btn-primary"><%= isEdit ? 'Save Changes' : 'Add Item' %></button>
+    </div>
+  </div>
+</form>

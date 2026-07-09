@@ -1,0 +1,105 @@
+<div class="page-header no-print">
+  <div>
+    <h1 class="page-title">Prescription <%= prescription.prescriptionNumber %></h1>
+    <p class="page-subtitle">Issued <%= fmt.fmtDate(prescription.date) %></p>
+  </div>
+  <div class="flex gap-2">
+    <a href="/prescriptions" class="btn-secondary btn-sm">
+      <%- include('../partials/icon', { name: 'chevron-left', cls: 'w-4 h-4' }) %> Back
+    </a>
+    <a href="/prescriptions/<%= prescription._id %>/pdf" target="_blank" rel="noopener" class="btn-primary btn-sm">
+      <%- include('../partials/icon', { name: 'print', cls: 'w-4 h-4' }) %> Print / PDF
+    </a>
+  </div>
+</div>
+
+<div class="max-w-2xl card overflow-hidden">
+  <div class="px-6 py-5 bg-teal-600 text-white flex items-center gap-3">
+    <% if (clinic && clinic.logo) { %>
+      <img src="<%= clinic.logo %>" alt="Clinic logo" class="w-11 h-11 rounded-xl object-cover bg-white/20">
+    <% } else { %>
+      <span class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center">
+        <%- include('../partials/icon', { name: 'tooth', cls: 'w-6 h-6' }) %>
+      </span>
+    <% } %>
+    <div>
+      <p class="font-bold leading-tight"><%= clinic ? clinic.clinicName : 'Dental Clinic' %></p>
+      <p class="text-teal-100 text-xs"><%= [clinic && clinic.address, clinic && clinic.phone].filter(Boolean).join(' · ') || (clinic && clinic.tagline) || '' %></p>
+    </div>
+    <span class="ml-auto badge bg-white/20 text-white"><%= prescription.prescriptionNumber %></span>
+  </div>
+
+  <div class="p-6 space-y-5">
+    <div class="grid sm:grid-cols-2 gap-4 text-sm">
+      <div>
+        <p class="stat-label mb-1">Patient</p>
+        <% if (prescription.patient) { %>
+          <a href="/patients/<%= prescription.patient._id %>" class="font-medium text-teal-700 dark:text-teal-300 hover:underline">
+            <%= prescription.patient.fullName %>
+          </a>
+          <p class="text-xs text-slate-400 mt-0.5">
+            <%= prescription.patient.patientId %><%= prescription.patient.age != null ? ' · ' + prescription.patient.age + ' yrs' : '' %><%= prescription.patient.gender ? ' · ' + prescription.patient.gender : '' %>
+          </p>
+        <% } else { %><p>—</p><% } %>
+      </div>
+      <div>
+        <p class="stat-label mb-1">Prescribing Dentist</p>
+        <p class="font-medium text-slate-800 dark:text-slate-100">Dr. <%= prescription.dentist ? (prescription.dentist.name || prescription.dentist.username) : '—' %></p>
+        <% if (prescription.dentist && prescription.dentist.specialization) { %>
+          <p class="text-xs text-slate-400 mt-0.5"><%= prescription.dentist.specialization %></p>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (prescription.patient && prescription.patient.allergies) { %>
+      <div class="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
+        <strong>⚠ Allergies:</strong> <%= prescription.patient.allergies %>
+      </div>
+    <% } %>
+
+    <% if (prescription.diagnosis) { %>
+      <div class="text-sm">
+        <p class="stat-label mb-1">Diagnosis</p>
+        <p class="text-slate-700 dark:text-slate-200"><%= prescription.diagnosis %></p>
+      </div>
+    <% } %>
+
+    <div>
+      <p class="stat-label mb-2">Medicines (℞)</p>
+      <div class="table-wrap !rounded-xl">
+        <table class="table">
+          <thead>
+            <tr><th>#</th><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr>
+          </thead>
+          <tbody>
+            <% prescription.medicines.forEach(function (m, i) { %>
+              <tr>
+                <td class="text-slate-400"><%= i + 1 %></td>
+                <td class="font-medium text-slate-800 dark:text-slate-100"><%= m.name %></td>
+                <td><%= m.dosage || '—' %></td>
+                <td><%= m.frequency || '—' %></td>
+                <td><%= m.duration || '—' %></td>
+                <td><%= m.instructions || '—' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <% if (prescription.notes) { %>
+      <div class="text-sm">
+        <p class="stat-label mb-1">Notes</p>
+        <p class="text-slate-600 dark:text-slate-300"><%= prescription.notes %></p>
+      </div>
+    <% } %>
+
+    <div class="pt-6 flex justify-end">
+      <div class="text-center">
+        <div class="w-44 border-b border-slate-300 dark:border-slate-600 mb-1.5"></div>
+        <p class="text-sm font-medium text-slate-700 dark:text-slate-200">Dr. <%= prescription.dentist ? (prescription.dentist.name || prescription.dentist.username) : '' %></p>
+        <p class="text-xs text-slate-400">Signature</p>
+      </div>
+    </div>
+  </div>
+</div>

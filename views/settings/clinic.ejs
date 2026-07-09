@@ -1,0 +1,127 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Settings</h1>
+    <p class="page-subtitle">Manage your account and workspace</p>
+  </div>
+</div>
+
+<%- include('_tabs') %>
+
+<form action="/settings/clinic?_method=PUT" method="POST" enctype="multipart/form-data" class="max-w-3xl space-y-5">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Clinic Information</h2></div>
+    <div class="card-body space-y-5">
+      <div class="flex items-center gap-5">
+        <% if (settings.logo) { %>
+          <img src="<%= settings.logo %>" alt="Clinic logo" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700">
+        <% } else { %>
+          <span class="w-16 h-16 rounded-2xl bg-teal-600 text-white flex items-center justify-center">
+            <%- include('../partials/icon', { name: 'tooth', cls: 'w-8 h-8' }) %>
+          </span>
+        <% } %>
+        <div class="space-y-2">
+          <label class="form-label" for="logo">Clinic logo</label>
+          <input type="file" id="logo" name="logo" accept="image/*" class="block text-sm text-slate-500">
+          <% if (settings.logo) { %>
+            <label class="flex items-center gap-2 text-xs text-slate-500">
+              <input type="checkbox" name="removeLogo" value="true" class="w-3.5 h-3.5 rounded text-teal-600"> Remove logo
+            </label>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="form-label" for="clinicName">Clinic name <span class="text-rose-500">*</span></label>
+          <input type="text" id="clinicName" name="clinicName" required class="form-input" value="<%= settings.clinicName %>">
+        </div>
+        <div>
+          <label class="form-label" for="tagline">Tagline</label>
+          <input type="text" id="tagline" name="tagline" class="form-input" value="<%= settings.tagline %>">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="form-label" for="address">Address</label>
+          <input type="text" id="address" name="address" class="form-input" value="<%= settings.address %>">
+        </div>
+        <div>
+          <label class="form-label" for="phone">Phone</label>
+          <input type="tel" id="phone" name="phone" class="form-input" value="<%= settings.phone %>">
+        </div>
+        <div>
+          <label class="form-label" for="email">Email</label>
+          <input type="email" id="email" name="email" class="form-input" value="<%= settings.email %>">
+        </div>
+        <div>
+          <label class="form-label" for="website">Website</label>
+          <input type="url" id="website" name="website" class="form-input" value="<%= settings.website %>" placeholder="https://">
+        </div>
+        <div>
+          <label class="form-label" for="currency">Currency code</label>
+          <input type="text" id="currency" name="currency" maxlength="5" class="form-input" value="<%= settings.currency %>" placeholder="USD">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Working Hours</h2></div>
+    <div class="card-body">
+      <div class="space-y-3">
+        <% settings.workingHours.forEach(function (d) { %>
+          <div class="grid grid-cols-[7rem_1fr_1fr_auto] items-center gap-3 text-sm">
+            <span class="font-medium capitalize text-slate-700 dark:text-slate-200"><%= d.day %></span>
+            <input type="time" name="workingHours[<%= d.day %>][open]" value="<%= d.open %>" class="form-input !py-1.5" aria-label="<%= d.day %> opening time">
+            <input type="time" name="workingHours[<%= d.day %>][close]" value="<%= d.close %>" class="form-input !py-1.5" aria-label="<%= d.day %> closing time">
+            <label class="flex items-center gap-2 text-xs text-slate-500 whitespace-nowrap">
+              <input type="checkbox" name="workingHours[<%= d.day %>][closed]" <%= d.closed ? 'checked' : '' %> class="w-4 h-4 rounded text-teal-600"> Closed
+            </label>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Clinic Holidays</h2>
+      <button type="button" id="add-holiday" class="btn-secondary btn-sm">
+        <%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> Add holiday
+      </button>
+    </div>
+    <div class="card-body">
+      <div id="holiday-rows" class="space-y-3">
+        <% settings.holidays.forEach(function (h) { %>
+          <div class="grid grid-cols-[1fr_1fr_auto] gap-3 items-center">
+            <input type="date" name="holidayDate" value="<%= fmt.toInputDate(h.date) %>" class="form-input !py-1.5" aria-label="Holiday date">
+            <input type="text" name="holidayLabel" value="<%= h.label %>" class="form-input !py-1.5" placeholder="Label" aria-label="Holiday label">
+            <button type="button" class="btn-ghost btn-sm text-rose-500" onclick="this.parentElement.remove()" aria-label="Remove holiday">
+              <%- include('../partials/icon', { name: 'trash', cls: 'w-4 h-4' }) %>
+            </button>
+          </div>
+        <% }); %>
+      </div>
+      <% if (!settings.holidays.length) { %>
+        <p class="text-sm text-slate-400" id="no-holidays">No holidays configured.</p>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="flex justify-end">
+    <button type="submit" class="btn-primary">Save Clinic Settings</button>
+  </div>
+</form>
+
+<script>
+  document.getElementById('add-holiday').addEventListener('click', function () {
+    document.getElementById('no-holidays')?.remove();
+    const row = document.createElement('div');
+    row.className = 'grid grid-cols-[1fr_1fr_auto] gap-3 items-center';
+    row.innerHTML =
+      '<input type="date" name="holidayDate" class="form-input !py-1.5" aria-label="Holiday date">' +
+      '<input type="text" name="holidayLabel" class="form-input !py-1.5" placeholder="Label" aria-label="Holiday label">' +
+      '<button type="button" class="btn-ghost btn-sm text-rose-500" onclick="this.parentElement.remove()" aria-label="Remove holiday">✕</button>';
+    document.getElementById('holiday-rows').appendChild(row);
+  });
+</script>

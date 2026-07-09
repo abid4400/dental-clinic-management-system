@@ -1,0 +1,110 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">New Prescription</h1>
+    <p class="page-subtitle">Issued by Dr. <%= currentUser.name || currentUser.username %></p>
+  </div>
+  <a href="/prescriptions" class="btn-secondary btn-sm">
+    <%- include('../partials/icon', { name: 'chevron-left', cls: 'w-4 h-4' }) %> Back
+  </a>
+</div>
+
+<form action="/prescriptions" method="POST" class="max-w-3xl space-y-5">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <div class="card">
+    <div class="card-body grid sm:grid-cols-2 gap-4">
+      <div>
+        <label class="form-label" for="patient">Patient <span class="text-rose-500">*</span></label>
+        <select id="patient" name="patient" required class="form-select">
+          <option value="">Select patient…</option>
+          <% patients.forEach(function (p) { %>
+            <option value="<%= p._id %>" <%= preselectedPatient === String(p._id) ? 'selected' : '' %>>
+              <%= p.fullName %> (<%= p.patientId %>)
+            </option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="date">Date</label>
+        <input type="date" id="date" name="date" class="form-input" value="<%= fmt.toInputDate(new Date()) %>">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="diagnosis">Diagnosis</label>
+        <input type="text" id="diagnosis" name="diagnosis" class="form-input" placeholder="e.g. Acute periapical abscess">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Medicines</h2>
+      <button type="button" id="add-medicine" class="btn-secondary btn-sm">
+        <%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> Add medicine
+      </button>
+    </div>
+    <div class="card-body">
+      <div id="medicine-rows" class="space-y-4">
+        <div class="medicine-row grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_2fr_auto] gap-3 items-end p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+          <div>
+            <label class="form-label">Medicine <span class="text-rose-500">*</span></label>
+            <input type="text" name="medName" required class="form-input !py-2" placeholder="Amoxicillin">
+          </div>
+          <div>
+            <label class="form-label">Dosage</label>
+            <input type="text" name="medDosage" class="form-input !py-2" placeholder="500 mg">
+          </div>
+          <div>
+            <label class="form-label">Frequency</label>
+            <input type="text" name="medFrequency" class="form-input !py-2" placeholder="3× daily">
+          </div>
+          <div>
+            <label class="form-label">Duration</label>
+            <input type="text" name="medDuration" class="form-input !py-2" placeholder="7 days">
+          </div>
+          <div>
+            <label class="form-label">Instructions</label>
+            <input type="text" name="medInstructions" class="form-input !py-2" placeholder="After meals">
+          </div>
+          <button type="button" class="btn-ghost btn-sm text-rose-500 remove-medicine mb-1" aria-label="Remove medicine">
+            <%- include('../partials/icon', { name: 'trash', cls: 'w-4 h-4' }) %>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <label class="form-label" for="notes">Additional notes</label>
+      <textarea id="notes" name="notes" rows="2" class="form-input" placeholder="e.g. Review in one week; avoid hard foods."></textarea>
+    </div>
+  </div>
+
+  <div class="flex justify-end gap-2">
+    <a href="/prescriptions" class="btn-secondary">Cancel</a>
+    <button type="submit" class="btn-primary">Issue Prescription</button>
+  </div>
+</form>
+
+<script>
+  (function () {
+    const rows = document.getElementById('medicine-rows');
+    const template = rows.querySelector('.medicine-row').cloneNode(true);
+
+    document.getElementById('add-medicine').addEventListener('click', function () {
+      const row = template.cloneNode(true);
+      row.querySelectorAll('input').forEach((i) => (i.value = ''));
+      rows.appendChild(row);
+    });
+
+    rows.addEventListener('click', function (e) {
+      const btn = e.target.closest('.remove-medicine');
+      if (!btn) return;
+      if (rows.querySelectorAll('.medicine-row').length > 1) {
+        btn.closest('.medicine-row').remove();
+      } else {
+        showToast('A prescription needs at least one medicine', 'info');
+      }
+    });
+  })();
+</script>

@@ -1,0 +1,109 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Kanban Board</h1>
+    <p class="page-subtitle">Drag cards between columns to update their status</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="/tasks" class="btn-secondary">List View</a>
+    <% if (can('manageTasks')) { %>
+      <a href="/tasks/new" class="btn-primary">
+        <%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> New Task
+      </a>
+    <% } %>
+  </div>
+</div>
+
+<%
+const columnMeta = {
+  'pending':     { label: 'Pending',     dot: 'bg-amber-400' },
+  'in-progress': { label: 'In Progress', dot: 'bg-sky-400' },
+  'completed':   { label: 'Completed',   dot: 'bg-emerald-400' },
+  'cancelled':   { label: 'Cancelled',   dot: 'bg-slate-400' },
+};
+%>
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+  <% columns.forEach(function (col) { const meta = columnMeta[col.status]; %>
+    <div class="kanban-column">
+      <div class="flex items-center gap-2 px-1.5 pb-3">
+        <span class="w-2.5 h-2.5 rounded-full <%= meta.dot %>"></span>
+        <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200"><%= meta.label %></h2>
+        <span class="badge-slate ml-auto" data-count><%= col.tasks.length %></span>
+      </div>
+      <div class="kanban-list flex-1 min-h-[8rem]" data-status="<%= col.status %>">
+        <% col.tasks.forEach(function (task) { %>
+          <div class="kanban-card" data-id="<%= task._id %>">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-sm font-medium text-slate-800 dark:text-slate-100 leading-snug"><%= task.title %></p>
+              <span class="badge-<%= task.priority === 'emergency' ? 'rose' : task.priority === 'high' ? 'amber' : task.priority === 'low' ? 'slate' : 'sky' %> shrink-0"><%= task.priority %></span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1.5">
+              <%= task.patient ? task.patient.fullName : (task.patientName || '') %>
+              <% if (task.category && task.category !== 'general') { %>
+                · <%= task.category.replace('-', ' ') %>
+              <% } %>
+            </p>
+            <div class="flex items-center justify-between mt-2.5">
+              <% if (task.effectiveDueDate) { %>
+                <span class="text-[11px] <%= task.isOverdue && ['pending','in-progress'].includes(task.status) ? 'text-rose-500 font-semibold' : 'text-slate-400' %>">
+                  ⏰ <%= fmt.fmtDate(task.effectiveDueDate) %>
+                </span>
+              <% } else { %><span></span><% } %>
+              <div class="flex items-center gap-1">
+                <% const assignee = task.assignedAssistant || task.assignedDentist; %>
+                <% if (assignee) { %>
+                  <span class="w-6 h-6 rounded-full bg-teal-100 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300 flex items-center justify-center text-[10px] font-bold"
+                    title="<%= assignee.name || assignee.username %>">
+                    <%= (assignee.name || assignee.username).charAt(0).toUpperCase() %>
+                  </span>
+                <% } %>
+                <a href="/tasks/<%= task._id %>/edit" class="text-slate-300 hover:text-teal-600 transition-colors" aria-label="Edit task">
+                  <%- include('../partials/icon', { name: 'edit', cls: 'w-4 h-4' }) %>
+                </a>
+              </div>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  <% }); %>
+</div>
+
+<script src="/vendor/sortablejs/Sortable.min.js"></script>
+<script>
+  (function () {
+    document.querySelectorAll('.kanban-list').forEach(function (list) {
+      new Sortable(list, {
+        group: 'kanban',
+        animation: 180,
+        ghostClass: 'sortable-ghost',
+        onEnd: function (evt) {
+          const status = evt.to.dataset.status;
+          const order = Array.from(evt.to.querySelectorAll('.kanban-card')).map((el) => el.dataset.id);
+          appFetch('/api/tasks/reorder', {
+            method: 'POST',
+            body: JSON.stringify({ id: evt.item.dataset.id, status, order }),
+          })
+            .then((r) => r.json())
+            .then((json) => {
+              if (!json.success) throw new Error(json.message || 'Failed');
+              updateCounts();
+            })
+            .catch((err) => {
+              // Put the card back where it came from.
+              evt.from.insertBefore(evt.item, evt.from.children[evt.oldIndex] || null);
+              updateCounts();
+              showToast(err.message || 'Could not move task', 'error');
+            });
+        },
+      });
+    });
+
+    function updateCounts() {
+      document.querySelectorAll('.kanban-column').forEach(function (col) {
+        const count = col.querySelectorAll('.kanban-card').length;
+        const badge = col.querySelector('[data-count]');
+        if (badge) badge.textContent = count;
+      });
+    }
+  })();
+</script>

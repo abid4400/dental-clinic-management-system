@@ -1,0 +1,119 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Calendar</h1>
+    <p class="page-subtitle">Drag an appointment to reschedule it</p>
+  </div>
+  <div class="flex flex-wrap gap-2 items-center">
+    <select id="calendar-dentist" class="form-select !py-2 w-48" aria-label="Filter by dentist">
+      <option value="">All dentists</option>
+      <% dentists.forEach(function (d) { %>
+        <option value="<%= d._id %>"><%= d.name || d.username %></option>
+      <% }); %>
+    </select>
+    <a href="/appointments" class="btn-secondary btn-sm">List View</a>
+    <% if (can('scheduleAppointments')) { %>
+      <a href="/appointments/new" class="btn-primary btn-sm">
+        <%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> Schedule
+      </a>
+    <% } %>
+  </div>
+</div>
+
+<div class="flex flex-wrap gap-3 mb-4 text-xs text-slate-500 dark:text-slate-400">
+  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#0d9488"></span> Scheduled</span>
+  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#7c3aed"></span> Checked in</span>
+  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#059669"></span> Completed</span>
+  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#e11d48"></span> Missed</span>
+  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#94a3b8"></span> Cancelled</span>
+  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Clinic holiday</span>
+</div>
+
+<div class="card p-4">
+  <div id="calendar" class="text-sm"></div>
+</div>
+
+<script src="/vendor/fullcalendar/index.global.min.js"></script>
+<script>
+  (function () {
+    const holidays = <%- JSON.stringify(holidays.map(h => ({ start: h.date, title: h.label }))).replace(/</g, '\\u003c') %>;
+    const canReschedule = <%= can('scheduleAppointments') ? 'true' : 'false' %>;
+    const dentistSelect = document.getElementById('calendar-dentist');
+
+    const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+      initialView: window.innerWidth < 768 ? 'listWeek' : 'timeGridWeek',
+      headerToolbar: {
+        left: 'prev,next today',
+        center: 'title',
+        right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek',
+      },
+      height: 'auto',
+      nowIndicator: true,
+      editable: canReschedule,
+      eventDurationEditable: canReschedule,
+      dayMaxEvents: 3,
+      slotMinTime: '07:00:00',
+      slotMaxTime: '21:00:00',
+      eventSources: [
+        {
+          events: function (info, success, failure) {
+            const params = new URLSearchParams({ start: info.startStr, end: info.endStr });
+            if (dentistSelect.value) params.set('dentist', dentistSelect.value);
+            fetch('/appointments/calendar/events?' + params.toString(), { credentials: 'same-origin' })
+              .then((r) => r.json())
+              .then(success)
+              .catch(failure);
+          },
+        },
+        {
+          events: holidays.map((h) => ({ ...h, allDay: true, display: 'background', backgroundColor: 'rgba(251,191,36,.25)' })),
+        },
+      ],
+      eventDrop: onMove,
+      eventResize: onMove,
+      eventClick: function (info) {
+        // Let plain clicks follow the edit link; FullCalendar needs the default prevented first.
+        info.jsEvent.preventDefault();
+        if (info.event.url) window.location.href = info.event.url;
+      },
+    });
+
+    function onMove(info) {
+      fetch('/appointments/' + info.event.id + '/reschedule?_method=PATCH', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-csrf-token': document.querySelector('meta[name="csrf-token"]').content,
+        },
+        body: JSON.stringify({
+          start: info.event.start ? info.event.start.toISOString() : null,
+          end: info.event.end ? info.event.end.toISOString() : null,
+        }),
+      })
+        .then((r) => r.json())
+        .then((json) => {
+          if (!json.success) throw new Error(json.message || 'Failed');
+          window.showToast && showToast('Appointment rescheduled', 'success');
+        })
+        .catch((err) => {
+          info.revert();
+          window.showToast && showToast(err.message || 'Could not reschedule', 'error');
+        });
+    }
+
+    dentistSelect.addEventListener('change', () => calendar.refetchEvents());
+    calendar.render();
+  })();
+</script>
+
+<style>
+  /* FullCalendar theme alignment (light + dark) */
+  #calendar { --fc-border-color: rgb(226 232 240); --fc-page-bg-color: transparent; --fc-today-bg-color: rgba(13,148,136,.06); }
+  .dark #calendar { --fc-border-color: rgb(30 41 59); --fc-today-bg-color: rgba(13,148,136,.12); color: rgb(203 213 225); }
+  #calendar .fc-button { background: rgb(13 148 136); border: none; border-radius: .65rem; font-size: .8rem; padding: .45rem .75rem; text-transform: capitalize; }
+  #calendar .fc-button:hover { background: rgb(15 118 110); }
+  #calendar .fc-button-active { background: rgb(17 94 89) !important; }
+  #calendar .fc-toolbar-title { font-size: 1.05rem; font-weight: 700; }
+  #calendar .fc-event { border-radius: .5rem; padding: 1px 4px; font-size: .75rem; cursor: pointer; }
+  #calendar .fc-list-event:hover td { background: rgba(13,148,136,.08); }
+</style>

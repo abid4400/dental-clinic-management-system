@@ -1,0 +1,73 @@
+<% const isEdit = !!staff; %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><%= isEdit ? 'Edit Staff Member' : 'Add Staff Member' %></h1>
+    <p class="page-subtitle"><%= isEdit ? '@' + staff.username : 'Create an account and assign a role' %></p>
+  </div>
+  <a href="/users" class="btn-secondary btn-sm">
+    <%- include('../partials/icon', { name: 'chevron-left', cls: 'w-4 h-4' }) %> Back
+  </a>
+</div>
+
+<form action="<%= isEdit ? '/users/' + staff._id + '?_method=PUT' : '/users' %>" method="POST" class="max-w-2xl">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card">
+    <div class="card-body grid sm:grid-cols-2 gap-4">
+      <div>
+        <label class="form-label" for="name">Full name</label>
+        <input type="text" id="name" name="name" class="form-input" value="<%= isEdit ? staff.name : '' %>" placeholder="Dr. Jane Doe">
+      </div>
+      <div>
+        <label class="form-label" for="username">Username <%= isEdit ? '' : '*' %></label>
+        <input type="text" id="username" name="username" class="form-input" <%= isEdit ? 'disabled value="' + staff.username + '"' : 'required' %>>
+        <% if (isEdit) { %><p class="form-hint">Usernames can't be changed.</p><% } %>
+      </div>
+      <div>
+        <label class="form-label" for="email">Email</label>
+        <input type="email" id="email" name="email" class="form-input" value="<%= isEdit ? staff.email : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="phone">Phone</label>
+        <input type="tel" id="phone" name="phone" class="form-input" value="<%= isEdit ? staff.phone : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="role">Role</label>
+        <select id="role" name="role" class="form-select" <%= isEdit && String(staff._id) === String(currentUser._id) ? 'disabled' : '' %>>
+          <% roles.forEach(function (r) { %>
+            <option value="<%= r %>" <%= (isEdit ? staff.role : 'assistant') === r ? 'selected' : '' %>><%= roleLabels[r] %></option>
+          <% }); %>
+        </select>
+        <% if (isEdit && String(staff._id) === String(currentUser._id)) { %>
+          <p class="form-hint">You can't change your own role.</p>
+        <% } %>
+      </div>
+      <div>
+        <label class="form-label" for="specialization">Specialization</label>
+        <input type="text" id="specialization" name="specialization" class="form-input"
+          value="<%= isEdit ? staff.specialization : '' %>" placeholder="e.g. Orthodontics">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="password"><%= isEdit ? 'Reset password (leave blank to keep current)' : 'Password *' %></label>
+        <div class="relative">
+          <input type="password" id="password" name="password" <%= isEdit ? '' : 'required' %> minlength="8"
+            autocomplete="new-password" class="form-input pr-11" placeholder="At least 8 characters" data-password-strength="pw-meter">
+          <button type="button" data-password-toggle="password" aria-label="Show password"
+            class="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <span data-eye><%- include('../partials/icon', { name: 'eye', cls: 'w-5 h-5' }) %></span>
+            <span data-eye class="hidden"><%- include('../partials/icon', { name: 'x', cls: 'w-5 h-5' }) %></span>
+          </button>
+        </div>
+        <div id="pw-meter" class="mt-2">
+          <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div data-strength-bar class="h-1.5 rounded-full transition-all duration-300" style="width:0%"></div>
+          </div>
+          <p data-strength-label class="form-hint"></p>
+        </div>
+      </div>
+    </div>
+    <div class="px-5 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+      <a href="/users" class="btn-secondary">Cancel</a>
+      <button type="submit" class="btn-primary"><%= isEdit ? 'Save Changes' : 'Create Account' %></button>
+    </div>
+  </div>
+</form>

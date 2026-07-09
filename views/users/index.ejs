@@ -1,0 +1,100 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Users</h1>
+    <p class="page-subtitle">Manage staff accounts and roles</p>
+  </div>
+  <a href="/users/new" class="btn-primary">
+    <%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> Add Staff
+  </a>
+</div>
+
+<form method="GET" action="/users" class="card p-4 mb-5 grid sm:grid-cols-[2fr_1fr_1fr_auto] gap-3 items-end no-print">
+  <div>
+    <label class="form-label" for="q">Search</label>
+    <input type="search" id="q" name="q" class="form-input !py-2" placeholder="Name, username, email…" value="<%= filters.q %>">
+  </div>
+  <div>
+    <label class="form-label" for="role">Role</label>
+    <select id="role" name="role" class="form-select !py-2">
+      <option value="">Any</option>
+      <% roles.forEach(function (r) { %>
+        <option value="<%= r %>" <%= filters.role === r ? 'selected' : '' %>><%= roleLabels[r] %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="active">Status</label>
+    <select id="active" name="active" class="form-select !py-2">
+      <option value="">Active</option>
+      <option value="0" <%= filters.active === '0' ? 'selected' : '' %>>Deactivated</option>
+    </select>
+  </div>
+  <div class="flex gap-2">
+    <button type="submit" class="btn-primary">Filter</button>
+    <a href="/users" class="btn-secondary">Reset</a>
+  </div>
+</form>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th>User</th><th>Role</th><th>Contact</th><th>Specialization</th><th>Last Login</th><th>Status</th><th class="text-right">Actions</th></tr>
+    </thead>
+    <tbody>
+      <% if (!users.length) { %>
+        <tr><td colspan="7" class="text-center py-10 text-slate-400">No users found.</td></tr>
+      <% } %>
+      <% users.forEach(function (u) { %>
+        <tr class="<%= u.isActive === false ? 'opacity-50' : '' %>">
+          <td>
+            <div class="flex items-center gap-3">
+              <% if (u.avatar) { %>
+                <img src="<%= u.avatar %>" alt="" class="w-9 h-9 rounded-full object-cover shrink-0">
+              <% } else { %>
+                <span class="w-9 h-9 rounded-full bg-teal-100 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300 flex items-center justify-center text-sm font-semibold shrink-0">
+                  <%= (u.name || u.username).charAt(0).toUpperCase() %>
+                </span>
+              <% } %>
+              <div class="min-w-0">
+                <p class="font-medium text-slate-800 dark:text-slate-100 truncate">
+                  <%= u.name || u.username %>
+                  <% if (String(u._id) === String(currentUser._id)) { %><span class="badge-teal ml-1">you</span><% } %>
+                </p>
+                <p class="text-xs text-slate-400">@<%= u.username %></p>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge-<%= u.role === 'admin' ? 'rose' : u.role === 'dentist' ? 'sky' : u.role === 'receptionist' ? 'amber' : 'violet' %>">
+              <%= roleLabels[u.role] || u.role || 'Administrator' %>
+            </span>
+          </td>
+          <td>
+            <p class="text-slate-600 dark:text-slate-300"><%= u.email || '—' %></p>
+            <% if (u.phone) { %><p class="text-xs text-slate-400"><%= u.phone %></p><% } %>
+          </td>
+          <td><%= u.specialization || '—' %></td>
+          <td class="whitespace-nowrap text-slate-500"><%= u.lastLoginAt ? fmt.timeAgo(u.lastLoginAt) : 'never' %></td>
+          <td>
+            <span class="badge-<%= u.isActive === false ? 'slate' : 'emerald' %>"><%= u.isActive === false ? 'inactive' : 'active' %></span>
+          </td>
+          <td>
+            <div class="flex items-center justify-end gap-1">
+              <a href="/users/<%= u._id %>/edit" class="btn-ghost btn-sm" aria-label="Edit user">
+                <%- include('../partials/icon', { name: 'edit', cls: 'w-4 h-4' }) %>
+              </a>
+              <% if (String(u._id) !== String(currentUser._id)) { %>
+                <form action="/users/<%= u._id %>/toggle-active" method="POST" data-no-loading
+                  <%= u.isActive !== false ? 'data-confirm="Deactivate ' + (u.name || u.username) + '? They will no longer be able to sign in."' : '' %>>
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="btn-secondary btn-sm"><%= u.isActive === false ? 'Activate' : 'Deactivate' %></button>
+                </form>
+              <% } %>
+            </div>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pagination') %>

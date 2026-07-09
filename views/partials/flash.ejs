@@ -1,0 +1,21 @@
+<%
+// Flash messages render as auto-dismissing toasts (see public/js/app.js).
+const toasts = [];
+if (typeof success_msg !== 'undefined' && success_msg.length) toasts.push({ type: 'success', text: success_msg });
+if (typeof error_msg !== 'undefined' && error_msg.length) toasts.push({ type: 'error', text: error_msg });
+if (typeof error !== 'undefined' && error.length) toasts.push({ type: 'error', text: error });
+if (typeof info_msg !== 'undefined' && info_msg.length) toasts.push({ type: 'info', text: info_msg });
+%>
+<div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm" aria-live="polite" role="status">
+  <% toasts.forEach(function (t) { %>
+    <div class="toast toast-<%= t.type %>" data-toast>
+      <span class="shrink-0">
+        <%- include('icon', { name: t.type === 'success' ? 'check' : (t.type === 'error' ? 'exclamation' : 'info'), cls: 'w-5 h-5' }) %>
+      </span>
+      <p class="flex-1 text-sm"><%= t.text %></p>
+      <button type="button" class="toast-close shrink-0" aria-label="Dismiss notification" onclick="this.closest('[data-toast]').remove()">
+        <%- include('icon', { name: 'x', cls: 'w-4 h-4' }) %>
+      </button>
+    </div>
+  <% }); %>
+</div>

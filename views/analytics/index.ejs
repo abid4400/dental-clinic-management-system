@@ -1,0 +1,199 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Analytics</h1>
+    <p class="page-subtitle">Clinic performance at a glance</p>
+  </div>
+  <a href="/reports" class="btn-secondary btn-sm">
+    <%- include('../partials/icon', { name: 'reports', cls: 'w-4 h-4' }) %> Export Reports
+  </a>
+</div>
+
+<!-- Month-over-month comparison -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <% monthCompare.forEach(function (m) { %>
+    <div class="card p-5">
+      <p class="stat-label"><%= m.label %> · this month</p>
+      <div class="flex items-end justify-between mt-1">
+        <p class="stat-value"><%= m.money ? ((clinic && clinic.currency) || 'USD') + ' ' + Number(m.current).toFixed(0) : m.current %></p>
+        <span class="badge-<%= m.delta > 0 ? 'emerald' : m.delta < 0 ? 'rose' : 'slate' %>">
+          <%= m.delta > 0 ? '▲' : m.delta < 0 ? '▼' : '•' %> <%= Math.abs(m.delta) %>%
+        </span>
+      </div>
+      <p class="text-xs text-slate-400 mt-1">vs <%= m.money ? ((clinic && clinic.currency) || 'USD') + ' ' + Number(m.previous).toFixed(0) : m.previous %> last month</p>
+    </div>
+  <% }); %>
+</div>
+
+<div class="grid lg:grid-cols-2 gap-4 mb-6">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Patient Growth (12 months)</h2></div>
+    <div class="card-body"><div class="relative h-64"><canvas id="chart-growth" role="img" aria-label="Patient registrations per month"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Appointment Trends (12 months)</h2></div>
+    <div class="card-body"><div class="relative h-64"><canvas id="chart-appts" role="img" aria-label="Appointments per month"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Revenue by Month</h2>
+      <% if (avgTreatmentTime) { %><span class="badge-sky">Avg treatment: <%= avgTreatmentTime %> min</span><% } %>
+    </div>
+    <div class="card-body"><div class="relative h-64"><canvas id="chart-revenue" role="img" aria-label="Revenue per month"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Task Completion by Category</h2></div>
+    <div class="card-body"><div class="relative h-64"><canvas id="chart-categories" role="img" aria-label="Tasks by category"></canvas></div></div>
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-2 gap-4 mb-6">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Dentist Performance</h2></div>
+    <div class="card-body"><div class="relative h-72"><canvas id="chart-dentists" role="img" aria-label="Completed appointments and revenue per dentist"></canvas></div></div>
+  </div>
+
+  <div class="space-y-4">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Patients Due for Follow-up</h2>
+        <span class="badge-amber">smart insight</span>
+      </div>
+      <div class="divide-y divide-slate-100 dark:divide-slate-800 max-h-56 overflow-y-auto">
+        <% if (!overduePatients.length) { %>
+          <p class="px-5 py-6 text-center text-sm text-slate-400">No overdue patients 🎉</p>
+        <% } %>
+        <% overduePatients.forEach(function (o) { %>
+          <a href="/patients/<%= o.patient._id %>" class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <div>
+              <p class="text-sm font-medium text-slate-800 dark:text-slate-100"><%= o.patient.fullName %></p>
+              <p class="text-xs text-slate-400">last visit <%= fmt.fmtDate(o.lastVisit) %> (<%= fmt.timeAgo(o.lastVisit) %>)</p>
+            </div>
+            <span class="badge-rose">overdue</span>
+          </a>
+        <% }); %>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Suggested Follow-up Tasks</h2>
+        <span class="badge-amber">smart insight</span>
+      </div>
+      <div class="divide-y divide-slate-100 dark:divide-slate-800 max-h-56 overflow-y-auto">
+        <% if (!followUps.length) { %>
+          <p class="px-5 py-6 text-center text-sm text-slate-400">Nothing suggested right now.</p>
+        <% } %>
+        <% followUps.forEach(function (f) { %>
+          <div class="px-5 py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate"><%= f.title %></p>
+              <p class="text-xs text-slate-400">after "<%= f.basedOn %>" on <%= fmt.fmtDate(f.visitDate) %> · due <%= fmt.fmtDate(f.dueDate) %></p>
+            </div>
+            <% if (can('manageTasks')) { %>
+              <a href="/tasks/new?patient=<%= f.patient._id %>" class="btn-secondary btn-sm shrink-0">Create task</a>
+            <% } %>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/chartjs/chart.umd.js"></script>
+<script>
+  (function () {
+    const D = <%- JSON.stringify(charts).replace(/</g, '\\u003c') %>;
+    const currency = '<%= (clinic && clinic.currency) || "USD" %>';
+    const instances = [];
+
+    function palette() {
+      const dark = document.documentElement.classList.contains('dark');
+      return { grid: dark ? 'rgba(148,163,184,.15)' : 'rgba(100,116,139,.12)', text: dark ? '#94a3b8' : '#64748b' };
+    }
+
+    function baseScales(p) {
+      return {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: p.grid } },
+      };
+    }
+
+    function build() {
+      instances.forEach((c) => c.destroy());
+      instances.length = 0;
+      const p = palette();
+      Chart.defaults.color = p.text;
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+
+      instances.push(new Chart(document.getElementById('chart-growth'), {
+        type: 'line',
+        data: {
+          labels: D.patientGrowth.labels,
+          datasets: [{ label: 'New patients', data: D.patientGrowth.data, borderColor: '#0d9488', backgroundColor: 'rgba(13,148,136,.15)', fill: true, tension: .35, pointRadius: 2 }],
+        },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: baseScales(p) },
+      }));
+
+      instances.push(new Chart(document.getElementById('chart-appts'), {
+        type: 'line',
+        data: {
+          labels: D.appointmentTrend.labels,
+          datasets: [{ label: 'Appointments', data: D.appointmentTrend.data, borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,.12)', fill: true, tension: .35, pointRadius: 2 }],
+        },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: baseScales(p) },
+      }));
+
+      instances.push(new Chart(document.getElementById('chart-revenue'), {
+        type: 'bar',
+        data: {
+          labels: D.revenueTrend.labels,
+          datasets: [{ label: 'Revenue', data: D.revenueTrend.data, backgroundColor: '#059669', borderRadius: 6, maxBarThickness: 26 }],
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => currency + ' ' + Number(ctx.raw).toFixed(2) } },
+          },
+          scales: baseScales(p),
+        },
+      }));
+
+      instances.push(new Chart(document.getElementById('chart-categories'), {
+        type: 'bar',
+        data: {
+          labels: D.taskByCategory.labels,
+          datasets: [
+            { label: 'Completed', data: D.taskByCategory.completed, backgroundColor: '#0d9488', borderRadius: 4, maxBarThickness: 22 },
+            { label: 'Total', data: D.taskByCategory.total, backgroundColor: 'rgba(148,163,184,.35)', borderRadius: 4, maxBarThickness: 22 },
+          ],
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } } },
+          scales: baseScales(p),
+        },
+      }));
+
+      instances.push(new Chart(document.getElementById('chart-dentists'), {
+        type: 'bar',
+        data: {
+          labels: D.dentistPerf.labels,
+          datasets: [
+            { label: 'Completed appointments', data: D.dentistPerf.completed, backgroundColor: '#7c3aed', borderRadius: 4, maxBarThickness: 18 },
+            { label: 'Revenue (' + currency + ')', data: D.dentistPerf.revenue, backgroundColor: '#059669', borderRadius: 4, maxBarThickness: 18 },
+          ],
+        },
+        options: {
+          indexAxis: 'y',
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } } },
+          scales: { x: { beginAtZero: true, grid: { color: p.grid } }, y: { grid: { display: false } } },
+        },
+      }));
+    }
+
+    build();
+    document.addEventListener('themechange', build);
+  })();
+</script>

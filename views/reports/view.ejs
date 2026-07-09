@@ -1,0 +1,61 @@
+<div class="page-header no-print">
+  <div>
+    <h1 class="page-title"><%= report.title %></h1>
+    <p class="page-subtitle"><%= fmt.fmtDate(meta.start) %> – <%= fmt.fmtDate(meta.end) %></p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="/reports" class="btn-secondary btn-sm">
+      <%- include('../partials/icon', { name: 'chevron-left', cls: 'w-4 h-4' }) %> New Report
+    </a>
+    <% const base = '/reports/generate?type=' + query.type + '&period=' + query.period + '&from=' + query.from + '&to=' + query.to; %>
+    <a href="<%= base %>&format=pdf" target="_blank" rel="noopener" class="btn-secondary btn-sm">
+      <%- include('../partials/icon', { name: 'download', cls: 'w-4 h-4' }) %> PDF
+    </a>
+    <a href="<%= base %>&format=xlsx" class="btn-secondary btn-sm">
+      <%- include('../partials/icon', { name: 'download', cls: 'w-4 h-4' }) %> Excel
+    </a>
+    <a href="<%= base %>&format=csv" class="btn-secondary btn-sm">
+      <%- include('../partials/icon', { name: 'download', cls: 'w-4 h-4' }) %> CSV
+    </a>
+    <button onclick="window.print()" class="btn-primary btn-sm">
+      <%- include('../partials/icon', { name: 'print', cls: 'w-4 h-4' }) %> Print
+    </button>
+  </div>
+</div>
+
+<!-- Print header (visible on paper only) -->
+<div class="hidden print:block mb-4">
+  <h1 class="text-xl font-bold text-teal-700"><%= meta.clinicName %></h1>
+  <p class="text-sm text-slate-500"><%= report.title %> · <%= fmt.fmtDate(meta.start) %> – <%= fmt.fmtDate(meta.end) %></p>
+</div>
+
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+  <% report.summary.forEach(function (s) { %>
+    <div class="card p-4">
+      <p class="stat-label"><%= s.label %></p>
+      <p class="stat-value mt-1 !text-xl"><%= s.value %></p>
+    </div>
+  <% }); %>
+</div>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <% report.columns.forEach(function (c) { %><th><%= c.label %></th><% }); %>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (!report.rows.length) { %>
+        <tr><td colspan="<%= report.columns.length %>" class="text-center py-10 text-slate-400">No data for the selected period.</td></tr>
+      <% } %>
+      <% report.rows.forEach(function (row) { %>
+        <tr>
+          <% report.columns.forEach(function (c) { %><td><%= row[c.key] %></td><% }); %>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+
+<p class="text-xs text-slate-400 mt-4 text-center">Generated <%= fmt.fmtDateTime(new Date()) %> · Confidential — for internal clinical use only</p>

@@ -1,0 +1,115 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Inventory</h1>
+    <p class="page-subtitle">
+      <%= pagination.total %> item<%= pagination.total === 1 ? '' : 's' %>
+      · stock value <%= (clinic && clinic.currency) || 'USD' %> <%= Number(stockValue).toFixed(2) %>
+      <% if (lowCount > 0) { %> · <a href="/inventory?stock=low" class="text-rose-500 font-medium hover:underline"><%= lowCount %> low</a><% } %>
+    </p>
+  </div>
+  <% if (can('manageInventory')) { %>
+    <a href="/inventory/new" class="btn-primary">
+      <%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> Add Item
+    </a>
+  <% } %>
+</div>
+
+<form method="GET" action="/inventory" class="card p-4 mb-5 grid sm:grid-cols-[2fr_1fr_1fr_auto] gap-3 items-end no-print">
+  <div>
+    <label class="form-label" for="q">Search</label>
+    <input type="search" id="q" name="q" class="form-input !py-2" placeholder="Name, SKU or supplier…" value="<%= filters.q %>">
+  </div>
+  <div>
+    <label class="form-label" for="category">Category</label>
+    <select id="category" name="category" class="form-select !py-2">
+      <option value="">Any</option>
+      <% categories.forEach(function (c) { %>
+        <option value="<%= c %>" <%= filters.category === c ? 'selected' : '' %>><%= c %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="stock">Stock level</label>
+    <select id="stock" name="stock" class="form-select !py-2">
+      <option value="">All</option>
+      <option value="low" <%= filters.stock === 'low' ? 'selected' : '' %>>Low stock</option>
+      <option value="expired" <%= filters.stock === 'expired' ? 'selected' : '' %>>Expired</option>
+    </select>
+  </div>
+  <div class="flex gap-2">
+    <button type="submit" class="btn-primary">Filter</button>
+    <a href="/inventory" class="btn-secondary">Reset</a>
+  </div>
+</form>
+
+<% if (!items.length) { %>
+  <div class="empty-state">
+    <%- include('../partials/icon', { name: 'inventory', cls: 'w-10 h-10' }) %>
+    <p class="font-medium text-slate-500 dark:text-slate-400">No inventory items found</p>
+    <% if (can('manageInventory')) { %>
+      <a href="/inventory/new" class="btn-primary btn-sm mt-2">Add the first item</a>
+    <% } %>
+  </div>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Item</th><th>Category</th><th>Stock</th><th>Min</th><th>Unit cost</th>
+          <th>Supplier</th><th>Expiry</th><th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% items.forEach(function (item) { %>
+          <tr class="<%= item.isLowStock ? 'bg-rose-50/50 dark:bg-rose-500/5' : '' %>">
+            <td>
+              <p class="font-medium text-slate-800 dark:text-slate-100"><%= item.name %></p>
+              <% if (item.sku) { %><p class="text-xs text-slate-400">SKU: <%= item.sku %></p><% } %>
+            </td>
+            <td><span class="badge-violet"><%= item.category %></span></td>
+            <td>
+              <span class="font-semibold <%= item.isLowStock ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200' %>">
+                <%= item.quantity %>
+              </span>
+              <span class="text-xs text-slate-400"><%= item.unit %></span>
+              <% if (item.isLowStock) { %><span class="badge-rose ml-1">low</span><% } %>
+            </td>
+            <td class="text-slate-500"><%= item.minQuantity %></td>
+            <td class="whitespace-nowrap"><%= item.unitCost ? ((clinic && clinic.currency) || 'USD') + ' ' + Number(item.unitCost).toFixed(2) : '—' %></td>
+            <td>
+              <% if (item.supplier && item.supplier.name) { %>
+                <p class="text-slate-700 dark:text-slate-200"><%= item.supplier.name %></p>
+                <% if (item.supplier.phone) { %><p class="text-xs text-slate-400"><%= item.supplier.phone %></p><% } %>
+              <% } else { %>—<% } %>
+            </td>
+            <td class="whitespace-nowrap <%= item.isExpired ? 'text-rose-600 dark:text-rose-400 font-medium' : '' %>">
+              <%= item.expiryDate ? fmt.fmtDate(item.expiryDate) : '—' %>
+              <% if (item.isExpired) { %><span class="badge-rose ml-1">expired</span><% } %>
+            </td>
+            <td>
+              <div class="flex items-center justify-end gap-1">
+                <% if (can('manageInventory')) { %>
+                  <form action="/inventory/<%= item._id %>/adjust" method="POST" class="flex items-center gap-1" data-no-loading>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="number" name="delta" value="10" class="form-input !py-1 !px-2 w-16 text-xs" aria-label="Adjustment amount">
+                    <button type="submit" class="btn-secondary btn-sm" title="Restock (use a negative number to deduct)">Restock</button>
+                  </form>
+                  <a href="/inventory/<%= item._id %>/edit" class="btn-ghost btn-sm" aria-label="Edit item">
+                    <%- include('../partials/icon', { name: 'edit', cls: 'w-4 h-4' }) %>
+                  </a>
+                  <form action="/inventory/<%= item._id %>?_method=DELETE" method="POST" data-confirm="Remove <%= item.name %> from inventory?" data-no-loading>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn-ghost btn-sm text-slate-400 hover:text-rose-500" aria-label="Delete item">
+                      <%- include('../partials/icon', { name: 'trash', cls: 'w-4 h-4' }) %>
+                    </button>
+                  </form>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../partials/pagination') %>
+<% } %>

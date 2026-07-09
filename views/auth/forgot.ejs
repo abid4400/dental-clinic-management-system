@@ -1,0 +1,21 @@
+<div class="card p-8">
+  <h1 class="text-xl font-bold text-slate-800 dark:text-slate-100">Forgot your password?</h1>
+  <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-6">
+    Enter your email and we'll send you a reset link.
+  </p>
+
+  <form action="/auth/forgot" method="POST" class="space-y-4">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div>
+      <label class="form-label" for="email">Email address</label>
+      <input type="email" id="email" name="email" required autofocus autocomplete="email"
+        class="form-input" placeholder="you@clinic.com">
+    </div>
+    <button type="submit" class="btn-primary w-full">Send Reset Link</button>
+  </form>
+
+  <p class="text-sm text-slate-500 dark:text-slate-400 mt-6 text-center">
+    Remembered it?
+    <a href="/auth/login" class="text-teal-600 dark:text-teal-400 font-medium hover:underline">Back to sign in</a>
+  </p>
+</div>

@@ -1,0 +1,144 @@
+<% const isEdit = !!patient; %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><%= isEdit ? 'Edit Patient' : 'Register Patient' %></h1>
+    <p class="page-subtitle"><%= isEdit ? patient.patientId + ' · ' + patient.fullName : 'Add a new patient record' %></p>
+  </div>
+  <a href="<%= isEdit ? '/patients/' + patient._id : '/patients' %>" class="btn-secondary btn-sm">
+    <%- include('../partials/icon', { name: 'chevron-left', cls: 'w-4 h-4' }) %> Back
+  </a>
+</div>
+
+<form action="<%= isEdit ? '/patients/' + patient._id + '?_method=PUT' : '/patients' %>" method="POST"
+  enctype="multipart/form-data" class="max-w-3xl space-y-5">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Personal Information</h2></div>
+    <div class="card-body space-y-5">
+      <div class="flex items-center gap-5">
+        <% if (isEdit && patient.photo) { %>
+          <img src="<%= patient.photo %>" alt="Patient photo" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700">
+        <% } %>
+        <div class="space-y-2">
+          <label class="form-label" for="photo">Photo</label>
+          <input type="file" id="photo" name="photo" accept="image/*" class="block text-sm text-slate-500">
+          <% if (isEdit && patient.photo) { %>
+            <label class="flex items-center gap-2 text-xs text-slate-500">
+              <input type="checkbox" name="removePhoto" value="true" class="w-3.5 h-3.5 rounded text-teal-600"> Remove photo
+            </label>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2">
+          <label class="form-label" for="fullName">Full name <span class="text-rose-500">*</span></label>
+          <input type="text" id="fullName" name="fullName" required class="form-input" value="<%= isEdit ? patient.fullName : '' %>">
+        </div>
+        <div>
+          <label class="form-label" for="gender">Gender</label>
+          <select id="gender" name="gender" class="form-select">
+            <option value="">Prefer not to say</option>
+            <% ['male','female','other'].forEach(function (g) { %>
+              <option value="<%= g %>" <%= isEdit && patient.gender === g ? 'selected' : '' %>><%= g.charAt(0).toUpperCase() + g.slice(1) %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div>
+          <label class="form-label" for="dateOfBirth">Date of birth</label>
+          <input type="date" id="dateOfBirth" name="dateOfBirth" class="form-input"
+            value="<%= isEdit ? fmt.toInputDate(patient.dateOfBirth) : '' %>" max="<%= fmt.toInputDate(new Date()) %>">
+        </div>
+        <div>
+          <label class="form-label" for="phone">Phone <span class="text-rose-500">*</span></label>
+          <input type="tel" id="phone" name="phone" required class="form-input" value="<%= isEdit ? patient.phone : '' %>">
+        </div>
+        <div>
+          <label class="form-label" for="email">Email</label>
+          <input type="email" id="email" name="email" class="form-input" value="<%= isEdit ? patient.email : '' %>">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="form-label" for="address">Address</label>
+          <input type="text" id="address" name="address" class="form-input" value="<%= isEdit ? patient.address : '' %>">
+        </div>
+        <div>
+          <label class="form-label" for="bloodGroup">Blood group</label>
+          <select id="bloodGroup" name="bloodGroup" class="form-select">
+            <option value="">Unknown</option>
+            <% bloodGroups.forEach(function (b) { %>
+              <option value="<%= b %>" <%= isEdit && patient.bloodGroup === b ? 'selected' : '' %>><%= b %></option>
+            <% }); %>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Medical Information</h2></div>
+    <div class="card-body grid sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <label class="form-label" for="medicalHistory">Medical history</label>
+        <textarea id="medicalHistory" name="medicalHistory" rows="3" class="form-input"
+          placeholder="Chronic conditions, past surgeries, medications…"><%= isEdit ? patient.medicalHistory : '' %></textarea>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="allergies">Allergies</label>
+        <textarea id="allergies" name="allergies" rows="2" class="form-input"
+          placeholder="e.g. Penicillin, latex…"><%= isEdit ? patient.allergies : '' %></textarea>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="notes">General notes</label>
+        <textarea id="notes" name="notes" rows="2" class="form-input"><%= isEdit ? patient.notes : '' %></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Insurance</h2></div>
+    <div class="card-body grid sm:grid-cols-2 gap-4">
+      <div>
+        <label class="form-label" for="insuranceProvider">Provider</label>
+        <input type="text" id="insuranceProvider" name="insuranceProvider" class="form-input"
+          value="<%= isEdit && patient.insurance ? patient.insurance.provider : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="insurancePolicyNumber">Policy number</label>
+        <input type="text" id="insurancePolicyNumber" name="insurancePolicyNumber" class="form-input"
+          value="<%= isEdit && patient.insurance ? patient.insurance.policyNumber : '' %>">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="insuranceNotes">Coverage notes</label>
+        <input type="text" id="insuranceNotes" name="insuranceNotes" class="form-input"
+          value="<%= isEdit && patient.insurance ? patient.insurance.notes : '' %>">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Emergency Contact</h2></div>
+    <div class="card-body grid sm:grid-cols-3 gap-4">
+      <div>
+        <label class="form-label" for="emergencyName">Name</label>
+        <input type="text" id="emergencyName" name="emergencyName" class="form-input"
+          value="<%= isEdit && patient.emergencyContact ? patient.emergencyContact.name : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="emergencyPhone">Phone</label>
+        <input type="tel" id="emergencyPhone" name="emergencyPhone" class="form-input"
+          value="<%= isEdit && patient.emergencyContact ? patient.emergencyContact.phone : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="emergencyRelation">Relationship</label>
+        <input type="text" id="emergencyRelation" name="emergencyRelation" class="form-input" placeholder="e.g. spouse"
+          value="<%= isEdit && patient.emergencyContact ? patient.emergencyContact.relation : '' %>">
+      </div>
+    </div>
+  </div>
+
+  <div class="flex justify-end gap-2">
+    <a href="<%= isEdit ? '/patients/' + patient._id : '/patients' %>" class="btn-secondary">Cancel</a>
+    <button type="submit" class="btn-primary"><%= isEdit ? 'Save Changes' : 'Register Patient' %></button>
+  </div>
+</form>

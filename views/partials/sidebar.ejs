@@ -1,0 +1,116 @@
+<%
+// Role-aware navigation. `can(permission)` is exposed by app.js locals.
+const NAV_SECTIONS = [
+  {
+    heading: null,
+    items: [
+      { href: '/dashboard', icon: 'dashboard', label: 'Dashboard', show: true },
+    ],
+  },
+  {
+    heading: 'Clinic',
+    items: [
+      { href: '/patients', icon: 'patients', label: 'Patients', show: can('viewPatients') },
+      { href: '/appointments', icon: 'calendar', label: 'Appointments', show: can('viewAppointments') },
+      { href: '/tasks', icon: 'tasks', label: 'Tasks', show: can('viewTasks') },
+      { href: '/tasks/kanban', icon: 'kanban', label: 'Kanban Board', show: can('viewTasks') },
+      { href: '/prescriptions', icon: 'prescription', label: 'Prescriptions', show: can('viewPrescriptions') },
+      { href: '/inventory', icon: 'inventory', label: 'Inventory', show: can('viewInventory') },
+    ],
+  },
+  {
+    heading: 'Insights',
+    items: [
+      { href: '/reports', icon: 'reports', label: 'Reports', show: can('generateReports') },
+      { href: '/analytics', icon: 'analytics', label: 'Analytics', show: can('viewAnalytics') },
+      { href: '/activity', icon: 'activity', label: 'Activity Log', show: can('viewActivityLogs') },
+    ],
+  },
+  {
+    heading: 'Administration',
+    items: [
+      { href: '/users', icon: 'users', label: 'Users', show: can('manageUsers') },
+      { href: '/settings', icon: 'settings', label: 'Settings', show: true },
+    ],
+  },
+];
+const isActive = (href) => {
+  if (href === '/dashboard') return currentPath === '/dashboard' || currentPath === '/';
+  if (href === '/tasks') return currentPath === '/tasks' || (currentPath.startsWith('/tasks') && !currentPath.startsWith('/tasks/kanban'));
+  return currentPath === href || currentPath.startsWith(href + '/') || (href !== '/tasks' && currentPath.startsWith(href));
+};
+%>
+<!-- Mobile off-canvas backdrop -->
+<div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden" aria-hidden="true"></div>
+
+<aside id="sidebar"
+  class="fixed z-40 inset-y-0 left-0 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800
+         flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out"
+  aria-label="Main navigation">
+
+  <!-- Brand -->
+  <a href="/dashboard" class="flex items-center gap-3 h-16 px-5 border-b border-slate-200 dark:border-slate-800 shrink-0">
+    <% if (clinic && clinic.logo) { %>
+      <img src="<%= clinic.logo %>" alt="Clinic logo" class="w-9 h-9 rounded-xl object-cover">
+    <% } else { %>
+      <span class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+        <%- include('icon', { name: 'tooth', cls: 'w-5 h-5' }) %>
+      </span>
+    <% } %>
+    <span class="min-w-0">
+      <span class="block font-semibold text-slate-800 dark:text-slate-100 leading-tight truncate"><%= clinic ? clinic.clinicName : 'Dental Clinic' %></span>
+      <span class="block text-[11px] text-slate-400 dark:text-slate-500">Clinic Management</span>
+    </span>
+  </a>
+
+  <!-- Nav -->
+  <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5" role="navigation">
+    <% NAV_SECTIONS.forEach(function (section) {
+         const visible = section.items.filter((i) => i.show);
+         if (!visible.length) return; %>
+      <div>
+        <% if (section.heading) { %>
+          <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500"><%= section.heading %></p>
+        <% } %>
+        <ul class="space-y-0.5">
+          <% visible.forEach(function (item) { const active = isActive(item.href); %>
+            <li>
+              <a href="<%= item.href %>"
+                 class="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors
+                        <%= active
+                          ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100' %>"
+                 <%= active ? 'aria-current="page"' : '' %>>
+                <span class="<%= active ? 'text-teal-600 dark:text-teal-300' : 'text-slate-400 group-hover:text-slate-500 dark:text-slate-500' %>">
+                  <%- include('icon', { name: item.icon, cls: 'w-5 h-5' }) %>
+                </span>
+                <%= item.label %>
+              </a>
+            </li>
+          <% }); %>
+        </ul>
+      </div>
+    <% }); %>
+  </nav>
+
+  <!-- Current user -->
+  <div class="border-t border-slate-200 dark:border-slate-800 p-3 shrink-0">
+    <div class="flex items-center gap-3 rounded-lg px-2 py-2">
+      <% if (currentUser && currentUser.avatar) { %>
+        <img src="<%= currentUser.avatar %>" alt="" class="w-9 h-9 rounded-full object-cover">
+      <% } else { %>
+        <span class="w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center text-sm font-semibold">
+          <%= currentUser ? (currentUser.name || currentUser.username).charAt(0).toUpperCase() : '?' %>
+        </span>
+      <% } %>
+      <span class="min-w-0 flex-1">
+        <span class="block text-sm font-medium text-slate-700 dark:text-slate-200 truncate"><%= currentUser ? (currentUser.name || currentUser.username) : '' %></span>
+        <span class="block text-xs text-slate-400 capitalize"><%= currentUser ? (roleLabels[currentUser.role] || currentUser.role || 'Admin') : '' %></span>
+      </span>
+      <a href="/auth/logout" title="Log out" aria-label="Log out"
+         class="text-slate-400 hover:text-rose-500 transition-colors p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800">
+        <%- include('icon', { name: 'logout', cls: 'w-5 h-5' }) %>
+      </a>
+    </div>
+  </div>
+</aside>

@@ -1,0 +1,146 @@
+<% const isEdit = !!task; %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><%= isEdit ? 'Edit Task' : 'New Task' %></h1>
+    <p class="page-subtitle"><%= isEdit ? task.title : 'Create a clinical or administrative task' %></p>
+  </div>
+  <a href="/tasks" class="btn-secondary btn-sm">
+    <%- include('../partials/icon', { name: 'chevron-left', cls: 'w-4 h-4' }) %> Back
+  </a>
+</div>
+
+<form action="<%= isEdit ? '/tasks/' + task._id + '?_method=PUT' : '/tasks' %>" method="POST"
+  enctype="multipart/form-data" class="max-w-3xl space-y-5">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Details</h2></div>
+    <div class="card-body grid sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <label class="form-label" for="title">Title <span class="text-rose-500">*</span></label>
+        <input type="text" id="title" name="title" required class="form-input" value="<%= isEdit ? task.title : '' %>">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="description">Description</label>
+        <textarea id="description" name="description" rows="3" class="form-input"><%= isEdit ? task.description : '' %></textarea>
+      </div>
+      <div>
+        <label class="form-label" for="category">Category</label>
+        <select id="category" name="category" class="form-select">
+          <% categories.forEach(function (c) { %>
+            <option value="<%= c %>" <%= (isEdit ? task.category : 'general') === c ? 'selected' : '' %>><%= c.replace('-', ' ') %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="priority">Priority</label>
+        <select id="priority" name="priority" class="form-select">
+          <% priorities.forEach(function (p) { %>
+            <option value="<%= p %>" <%= (isEdit ? task.priority : 'medium') === p ? 'selected' : '' %>><%= p.charAt(0).toUpperCase() + p.slice(1) %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+          <% statuses.forEach(function (s) { %>
+            <option value="<%= s %>" <%= (isEdit ? task.status : 'pending') === s ? 'selected' : '' %>><%= s.replace('-', ' ') %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="dueDate">Due date</label>
+        <input type="datetime-local" id="dueDate" name="dueDate" class="form-input"
+          value="<%= isEdit ? fmt.toInputDateTime(task.effectiveDueDate) : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="estimatedDuration">Estimated duration (min)</label>
+        <input type="number" id="estimatedDuration" name="estimatedDuration" min="0" step="5" class="form-input"
+          value="<%= isEdit && task.estimatedDuration ? task.estimatedDuration : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="actualDuration">Actual duration (min)</label>
+        <input type="number" id="actualDuration" name="actualDuration" min="0" step="5" class="form-input"
+          value="<%= isEdit && task.actualDuration ? task.actualDuration : '' %>">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Assignment</h2></div>
+    <div class="card-body grid sm:grid-cols-3 gap-4">
+      <div>
+        <label class="form-label" for="patient">Patient</label>
+        <select id="patient" name="patient" class="form-select">
+          <option value="">No patient</option>
+          <% patients.forEach(function (p) { %>
+            <option value="<%= p._id %>"
+              <%= (isEdit && task.patient && String(task.patient._id) === String(p._id)) || preselectedPatient === String(p._id) ? 'selected' : '' %>>
+              <%= p.fullName %> (<%= p.patientId %>)
+            </option>
+          <% }); %>
+        </select>
+        <% if (isEdit && !task.patient && task.patientName) { %>
+          <p class="form-hint">Legacy patient name on file: <%= task.patientName %></p>
+        <% } %>
+      </div>
+      <div>
+        <label class="form-label" for="assignedDentist">Dentist</label>
+        <select id="assignedDentist" name="assignedDentist" class="form-select">
+          <option value="">Unassigned</option>
+          <% dentists.forEach(function (d) { %>
+            <option value="<%= d._id %>" <%= isEdit && task.assignedDentist && String(task.assignedDentist._id) === String(d._id) ? 'selected' : '' %>>
+              <%= d.name || d.username %>
+            </option>
+          <% }); %>
+        </select>
+        <% if (isEdit && !task.assignedDentist && task.doctorName) { %>
+          <p class="form-hint">Legacy doctor name on file: <%= task.doctorName %></p>
+        <% } %>
+      </div>
+      <div>
+        <label class="form-label" for="assignedAssistant">Assistant</label>
+        <select id="assignedAssistant" name="assignedAssistant" class="form-select">
+          <option value="">Unassigned</option>
+          <% assistants.forEach(function (a) { %>
+            <option value="<%= a._id %>" <%= isEdit && task.assignedAssistant && String(task.assignedAssistant._id) === String(a._id) ? 'selected' : '' %>>
+              <%= a.name || a.username %>
+            </option>
+          <% }); %>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Extras</h2></div>
+    <div class="card-body grid sm:grid-cols-2 gap-4">
+      <div>
+        <label class="form-label" for="cost">Cost</label>
+        <input type="number" id="cost" name="cost" min="0" step="0.01" class="form-input"
+          value="<%= isEdit && task.cost ? task.cost : '' %>" placeholder="0.00">
+      </div>
+      <div>
+        <label class="form-label" for="photo">Photo (e.g. X-ray, before/after)</label>
+        <input type="file" id="photo" name="photo" accept="image/*" class="block text-sm text-slate-500 mt-1.5">
+        <% if (isEdit && task.photo) { %>
+          <div class="flex items-center gap-3 mt-2">
+            <img src="<%= task.photo %>" alt="Current task photo" class="w-14 h-14 object-cover rounded-lg border border-slate-200 dark:border-slate-700">
+            <label class="flex items-center gap-2 text-xs text-slate-500">
+              <input type="checkbox" name="removePhoto" value="true" class="w-3.5 h-3.5 rounded text-teal-600"> Remove photo
+            </label>
+          </div>
+        <% } %>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="notes">Notes</label>
+        <textarea id="notes" name="notes" rows="2" class="form-input"><%= isEdit ? task.notes : '' %></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex justify-end gap-2">
+    <a href="/tasks" class="btn-secondary">Cancel</a>
+    <button type="submit" class="btn-primary"><%= isEdit ? 'Save Changes' : 'Create Task' %></button>
+  </div>
+</form>

@@ -1,0 +1,140 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Appointments</h1>
+    <p class="page-subtitle"><%= pagination.total %> appointment<%= pagination.total === 1 ? '' : 's' %></p>
+  </div>
+  <div class="flex gap-2">
+    <a href="/appointments/calendar" class="btn-secondary">
+      <%- include('../partials/icon', { name: 'calendar', cls: 'w-4 h-4' }) %> Calendar View
+    </a>
+    <% if (can('scheduleAppointments')) { %>
+      <a href="/appointments/new" class="btn-primary">
+        <%- include('../partials/icon', { name: 'plus', cls: 'w-4 h-4' }) %> Schedule
+      </a>
+    <% } %>
+  </div>
+</div>
+
+<form method="GET" action="/appointments" class="card p-4 mb-5 grid sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-3 items-end no-print">
+  <div>
+    <label class="form-label" for="when">When</label>
+    <select id="when" name="when" class="form-select !py-2">
+      <option value="">All time</option>
+      <option value="today" <%= filters.when === 'today' ? 'selected' : '' %>>Today</option>
+      <option value="upcoming" <%= filters.when === 'upcoming' ? 'selected' : '' %>>Upcoming</option>
+      <option value="past" <%= filters.when === 'past' ? 'selected' : '' %>>Past</option>
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="status">Status</label>
+    <select id="status" name="status" class="form-select !py-2">
+      <option value="">Any</option>
+      <% statuses.forEach(function (s) { %>
+        <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="dentist">Dentist</label>
+    <select id="dentist" name="dentist" class="form-select !py-2">
+      <option value="">Any</option>
+      <% dentists.forEach(function (d) { %>
+        <option value="<%= d._id %>" <%= filters.dentist === String(d._id) ? 'selected' : '' %>><%= d.name || d.username %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="priority">Priority</label>
+    <select id="priority" name="priority" class="form-select !py-2">
+      <option value="">Any</option>
+      <% priorities.forEach(function (p) { %>
+        <option value="<%= p %>" <%= filters.priority === p ? 'selected' : '' %>><%= p %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div class="flex gap-2">
+    <button type="submit" class="btn-primary">Filter</button>
+    <a href="/appointments" class="btn-secondary">Reset</a>
+  </div>
+</form>
+
+<% if (!appointments.length) { %>
+  <div class="empty-state">
+    <%- include('../partials/icon', { name: 'calendar', cls: 'w-10 h-10' }) %>
+    <p class="font-medium text-slate-500 dark:text-slate-400">No appointments found</p>
+    <% if (can('scheduleAppointments')) { %>
+      <a href="/appointments/new" class="btn-primary btn-sm mt-2">Schedule one</a>
+    <% } %>
+  </div>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date &amp; Time</th><th>Patient</th><th>Treatment</th><th>Dentist</th>
+          <th>Room</th><th>Priority</th><th>Status</th><th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% appointments.forEach(function (a) { %>
+          <tr>
+            <td class="whitespace-nowrap font-medium text-slate-700 dark:text-slate-200"><%= fmt.fmtDateTime(a.start) %></td>
+            <td>
+              <% if (a.patient) { %>
+                <a href="/patients/<%= a.patient._id %>" class="text-teal-700 dark:text-teal-300 hover:underline"><%= a.patient.fullName %></a>
+              <% } else { %>—<% } %>
+            </td>
+            <td><%= a.treatment %></td>
+            <td class="whitespace-nowrap">Dr. <%= a.dentist ? (a.dentist.name || a.dentist.username) : '—' %></td>
+            <td><%= a.room || '—' %></td>
+            <td><span class="badge-<%= a.priority === 'emergency' ? 'rose' : a.priority === 'high' ? 'amber' : a.priority === 'low' ? 'slate' : 'sky' %>"><%= a.priority %></span></td>
+            <td>
+              <span class="badge-<%= a.status === 'completed' ? 'emerald' : a.status === 'cancelled' ? 'slate' : a.status === 'missed' ? 'rose' : a.status === 'checked-in' ? 'violet' : 'teal' %>">
+                <%= a.status %>
+              </span>
+            </td>
+            <td>
+              <div class="flex items-center justify-end gap-1">
+                <% if (a.status === 'scheduled' && can('checkInPatients')) { %>
+                  <form action="/appointments/<%= a._id %>/status" method="POST" data-no-loading>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="status" value="checked-in">
+                    <button type="submit" class="btn-secondary btn-sm" title="Check in patient">Check in</button>
+                  </form>
+                <% } %>
+                <% if (['scheduled','checked-in'].includes(a.status) && can('updateTreatmentNotes')) { %>
+                  <form action="/appointments/<%= a._id %>/status" method="POST" data-no-loading>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="status" value="completed">
+                    <button type="submit" class="btn-secondary btn-sm" title="Mark completed">Complete</button>
+                  </form>
+                <% } %>
+                <% if (a.status === 'scheduled' && can('scheduleAppointments') && !a.reminderSent) { %>
+                  <form action="/appointments/<%= a._id %>/remind" method="POST" data-no-loading>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn-ghost btn-sm" title="Send reminder" aria-label="Send reminder">
+                      <%- include('../partials/icon', { name: 'bell', cls: 'w-4 h-4' }) %>
+                    </button>
+                  </form>
+                <% } %>
+                <a href="/appointments/<%= a._id %>/edit" class="btn-ghost btn-sm" aria-label="Edit appointment">
+                  <%- include('../partials/icon', { name: 'edit', cls: 'w-4 h-4' }) %>
+                </a>
+                <% if (['scheduled','checked-in'].includes(a.status) && can('scheduleAppointments')) { %>
+                  <form action="/appointments/<%= a._id %>/status" method="POST" data-confirm="Cancel this appointment?" data-no-loading>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="status" value="cancelled">
+                    <button type="submit" class="btn-ghost btn-sm text-rose-500" title="Cancel appointment" aria-label="Cancel appointment">
+                      <%- include('../partials/icon', { name: 'x', cls: 'w-4 h-4' }) %>
+                    </button>
+                  </form>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../partials/pagination') %>
+<% } %>

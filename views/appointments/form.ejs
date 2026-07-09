@@ -1,0 +1,82 @@
+<% const isEdit = !!appointment; %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title"><%= isEdit ? 'Edit Appointment' : 'Schedule Appointment' %></h1>
+    <p class="page-subtitle"><%= isEdit ? 'Update the appointment details' : 'Book a patient in with a dentist' %></p>
+  </div>
+  <a href="/appointments" class="btn-secondary btn-sm">
+    <%- include('../partials/icon', { name: 'chevron-left', cls: 'w-4 h-4' }) %> Back
+  </a>
+</div>
+
+<form action="<%= isEdit ? '/appointments/' + appointment._id + '?_method=PUT' : '/appointments' %>" method="POST" class="max-w-2xl">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card">
+    <div class="card-body grid sm:grid-cols-2 gap-4">
+      <div>
+        <label class="form-label" for="patient">Patient <span class="text-rose-500">*</span></label>
+        <select id="patient" name="patient" required class="form-select">
+          <option value="">Select patient…</option>
+          <% patients.forEach(function (p) { %>
+            <option value="<%= p._id %>"
+              <%= (isEdit && appointment.patient && String(appointment.patient._id) === String(p._id)) || preselectedPatient === String(p._id) ? 'selected' : '' %>>
+              <%= p.fullName %> (<%= p.patientId %>)
+            </option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="dentist">Dentist <span class="text-rose-500">*</span></label>
+        <select id="dentist" name="dentist" required class="form-select">
+          <option value="">Select dentist…</option>
+          <% dentists.forEach(function (d) { %>
+            <option value="<%= d._id %>" <%= isEdit && appointment.dentist && String(appointment.dentist._id) === String(d._id) ? 'selected' : '' %>>
+              <%= d.name || d.username %>
+            </option>
+          <% }); %>
+        </select>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="treatment">Treatment <span class="text-rose-500">*</span></label>
+        <input type="text" id="treatment" name="treatment" required class="form-input"
+          placeholder="e.g. Cleaning, Root canal, Consultation" value="<%= isEdit ? appointment.treatment : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="start">Date &amp; time <span class="text-rose-500">*</span></label>
+        <input type="datetime-local" id="start" name="start" required class="form-input"
+          value="<%= isEdit ? fmt.toInputDateTime(appointment.start) : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="durationMinutes">Duration (minutes)</label>
+        <input type="number" id="durationMinutes" name="durationMinutes" min="5" step="5" class="form-input"
+          value="<%= isEdit && appointment.end ? Math.round((appointment.end - appointment.start) / 60000) : 30 %>">
+      </div>
+      <div>
+        <label class="form-label" for="room">Room</label>
+        <input type="text" id="room" name="room" class="form-input" placeholder="e.g. Room 2"
+          value="<%= isEdit ? appointment.room : '' %>">
+      </div>
+      <div>
+        <label class="form-label" for="priority">Priority</label>
+        <select id="priority" name="priority" class="form-select">
+          <% priorities.forEach(function (p) { %>
+            <option value="<%= p %>" <%= (isEdit ? appointment.priority : 'medium') === p ? 'selected' : '' %>><%= p.charAt(0).toUpperCase() + p.slice(1) %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="cost">Estimated cost</label>
+        <input type="number" id="cost" name="cost" min="0" step="0.01" class="form-input" placeholder="0.00"
+          value="<%= isEdit && appointment.cost ? appointment.cost : '' %>">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="notes">Notes</label>
+        <textarea id="notes" name="notes" rows="3" class="form-input"><%= isEdit ? appointment.notes : '' %></textarea>
+      </div>
+    </div>
+    <div class="px-5 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+      <a href="/appointments" class="btn-secondary">Cancel</a>
+      <button type="submit" class="btn-primary"><%= isEdit ? 'Save Changes' : 'Schedule Appointment' %></button>
+    </div>
+  </div>
+</form>

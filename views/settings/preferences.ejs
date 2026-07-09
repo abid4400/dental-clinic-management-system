@@ -1,0 +1,56 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Settings</h1>
+    <p class="page-subtitle">Manage your account and workspace</p>
+  </div>
+</div>
+
+<%- include('_tabs') %>
+
+<div class="max-w-2xl">
+  <form action="/settings/preferences" method="POST" class="card">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="card-header"><h2 class="card-title">Preferences</h2></div>
+    <div class="card-body space-y-5">
+      <div>
+        <label class="form-label" for="theme">Theme</label>
+        <select id="theme" name="theme" class="form-select max-w-xs">
+          <% ['system', 'light', 'dark'].forEach(function (t) { %>
+            <option value="<%= t %>" <%= (currentUser.preferences && currentUser.preferences.theme) === t ? 'selected' : '' %>>
+              <%= t.charAt(0).toUpperCase() + t.slice(1) %>
+            </option>
+          <% }); %>
+        </select>
+        <p class="form-hint">You can also toggle light/dark from the top bar at any time.</p>
+      </div>
+
+      <div>
+        <label class="form-label" for="language">Language</label>
+        <select id="language" name="language" class="form-select max-w-xs">
+          <option value="en" <%= (currentUser.preferences && currentUser.preferences.language) === 'en' ? 'selected' : '' %>>English</option>
+          <option value="es" <%= (currentUser.preferences && currentUser.preferences.language) === 'es' ? 'selected' : '' %>>Español</option>
+          <option value="fr" <%= (currentUser.preferences && currentUser.preferences.language) === 'fr' ? 'selected' : '' %>>Français</option>
+          <option value="ur" <%= (currentUser.preferences && currentUser.preferences.language) === 'ur' ? 'selected' : '' %>>اردو</option>
+        </select>
+        <p class="form-hint">Interface translations are rolling out gradually.</p>
+      </div>
+
+      <fieldset class="space-y-3">
+        <legend class="form-label">Notifications</legend>
+        <label class="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+          <input type="checkbox" name="inAppNotifications" class="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
+            <%= !currentUser.preferences || currentUser.preferences.inAppNotifications !== false ? 'checked' : '' %>>
+          In-app notifications (bell icon)
+        </label>
+        <label class="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+          <input type="checkbox" name="emailNotifications" class="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
+            <%= !currentUser.preferences || currentUser.preferences.emailNotifications !== false ? 'checked' : '' %>>
+          Email notifications (reminders, follow-ups)
+        </label>
+      </fieldset>
+    </div>
+    <div class="px-5 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+      <button type="submit" class="btn-primary">Save Preferences</button>
+    </div>
+  </form>
+</div>

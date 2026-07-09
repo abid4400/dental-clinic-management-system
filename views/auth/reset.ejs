@@ -1,0 +1,35 @@
+<div class="card p-8">
+  <h1 class="text-xl font-bold text-slate-800 dark:text-slate-100">Set a new password</h1>
+  <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-6">Choose a strong password you haven't used before.</p>
+
+  <form action="/auth/reset/<%= token %>" method="POST" class="space-y-4">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div>
+      <label class="form-label" for="password">New password</label>
+      <div class="relative">
+        <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password"
+          class="form-input pr-11" placeholder="At least 8 characters" data-password-strength="pw-meter">
+        <button type="button" data-password-toggle="password" aria-label="Show password"
+          class="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <span data-eye><%- include('../partials/icon', { name: 'eye', cls: 'w-5 h-5' }) %></span>
+          <span data-eye class="hidden"><%- include('../partials/icon', { name: 'x', cls: 'w-5 h-5' }) %></span>
+        </button>
+      </div>
+      <div id="pw-meter" class="mt-2">
+        <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div data-strength-bar class="h-1.5 rounded-full transition-all duration-300" style="width:0%"></div>
+        </div>
+        <p data-strength-label class="form-hint"></p>
+      </div>
+    </div>
+
+    <div>
+      <label class="form-label" for="password2">Confirm new password</label>
+      <input type="password" id="password2" name="password2" required minlength="8" autocomplete="new-password"
+        class="form-input" placeholder="Repeat your new password">
+    </div>
+
+    <button type="submit" class="btn-primary w-full">Update Password</button>
+  </form>
+</div>
