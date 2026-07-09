@@ -89,7 +89,7 @@ async function main() {
     ['Isabella Lopez', 'female', '2005-05-14', 'A+', ''],
     ['Ethan Clark', 'male', '1998-08-27', 'AB-', ''],
     ['Mila Haddad', 'female', '1993-02-09', 'O+', ''],
-    ['Daniyal Ahmed', 'male', '1996-10-19', 'B+', ''],
+    ['Sayed Abid Hasam', 'male', '1996-10-19', 'B+', ''],
   ];
   const patients = await Patient.create(
     patientData.map(([fullName, gender, dob, bloodGroup, allergies], i) => ({
